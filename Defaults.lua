@@ -17,6 +17,7 @@ ns.DEFAULTS = {
     -- gains (short lines in the Gains tab)
     gains = { loot = true, lootOthers = true, money = true, currency = true, xp = true, rep = true, skill = true, quest = true },
     ledger = true,             -- session bar on top of the window that shows loot
+    ledgerWindow = "AUTO",     -- AUTO (the Gains window, else the one that shows loot) | a chat window's name
 
     -- mentions
     mentions = true,

@@ -127,6 +127,20 @@ function ns.BuildWindows(mode)
         local chat = { cf1:GetLeft() or 20, cf1:GetBottom() or 40, cf1:GetWidth() or 430, cf1:GetHeight() or 180 }
         local L = ns.SplitLayout(UIParent:GetWidth(), UIParent:GetHeight(), chat)
         for name, spec in pairs(L) do if frames[name] then Place(frames[name], spec) end end
+        -- the game docks / restores new windows a moment later (they all ended up on top of each other):
+        -- place them again once it is done, and save each time
+        local function again()
+            if InCombatLockdown() then return end
+            for name, spec in pairs(L) do
+                local cf = frames[name]
+                if cf then
+                    if cf.isDocked and FCF_UnDockFrame then pcall(FCF_UnDockFrame, cf) end
+                    Place(cf, spec)
+                end
+            end
+        end
+        C_Timer.After(0.2, again)
+        C_Timer.After(1, again)
     end
     for _, cf in pairs(frames) do Save(cf) end
     if FCFDock_SelectWindow and GENERAL_CHAT_DOCK then pcall(FCFDock_SelectWindow, GENERAL_CHAT_DOCK, cf1) end

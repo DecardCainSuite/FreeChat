@@ -7,7 +7,7 @@
      local kit = LibStub("LibFreeUI-1.0"):New({ name = "FreeGuildOptions", title = "Free Guild", sub = "Guild ranks",
                                                  icon = path, w = 860, h = 640, addon = "FreeGuild" })
 ]]
-local MAJOR, MINOR = "LibFreeUI-1.0", 4
+local MAJOR, MINOR = "LibFreeUI-1.0", 5   -- 5: SliderRow follows its number box while typing, commits on focus loss
 local lib = LibStub and LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -324,7 +324,23 @@ function Kit:SliderRow(parent, text, x, y, width, get, set, o)
         b:ClearFocus()
         if v ~= nil then set(clamp(v)) else kit:Refresh() end
     end)
-    box:SetScript("OnEscapePressed", function(b) b:ClearFocus(); kit:Refresh() end)
+    box:SetScript("OnEscapePressed", function(b) b.cancel = true; b:ClearFocus(); kit:Refresh() end)
+    -- typing moves the slider at once (nothing is saved yet: "2" on the way to "240" must not resize anything)
+    box:SetScript("OnTextChanged", function(b, userInput)
+        if not userInput then return end      -- SetText from a refresh fires this too, later
+        local v = lib.num(b:GetText())
+        if v == nil then return end
+        updating = true
+        s:SetValue(math.max(o.lo, math.min(o.hi, clamp(v))))
+        updating = false
+        paint(clamp(v))
+    end)
+    -- leaving the box (click elsewhere, Tab) keeps what was typed, like Enter
+    box:HookScript("OnEditFocusLost", function(b)
+        if b.cancel then b.cancel = nil; return end
+        local v = lib.num(b:GetText())
+        if v ~= nil and v ~= tonumber(get()) then set(clamp(v)) else kit:Refresh() end
+    end)
     self:OnRefresh(function()
         local v = tonumber(get()) or o.lo
         updating = true

@@ -198,3 +198,24 @@ eq("name coloured in lfg post", m2:find("|cff3fc7eb", 1, true) == nil, true)
 eq("no runtime error 0.2", #(FreeChatDB.errors or {}), 0)
 for _, e in ipairs(FreeChatDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
 io.write(string.format("0.2: %d passed, %d failed\n", pass, fail))
+
+-- ------------------------------------------------------------ 0.3: ledger spot, realm key
+pass, fail = 0, 0
+local x, y, w = NS.LedgerSpot(100, 430, 260)        -- tabs end at 260: bar from there to the right edge, in the tab row
+eq("ledger x after tabs", x, 166); eq("ledger in tab row", y, 4); eq("ledger width", w, 264)
+x, y, w = NS.LedgerSpot(100, 430, 450)              -- tabs nearly fill the row: one row higher, full width
+eq("ledger above tabs x", x, 0); eq("ledger above tabs y", y, 28); eq("ledger above tabs w", w, 430)
+x, y, w = NS.LedgerSpot(100, 430, nil)              -- no tab
+eq("ledger no tab", x, 0); eq("ledger no tab w", w, 430)
+local LFP = LibStub("LibFreeProfiles-1.0")
+eq("lfp minor 3", select(2, LibStub:GetLibrary("LibFreeProfiles-1.0")), 3)
+GetRealmName = function() return "" end; GetNormalizedRealmName = nil
+eq("no key while realm unknown", LFP.CharKey(), nil)
+GetRealmName = function() return "CAMWOW EU4 Realm 2 PvP" end
+eq("key with realm", LFP.CharKey(), "Decard - CAMWOW EU4 Realm 2 PvP")
+local store = { profiles = { Decard = { a = 1 } }, profileKeys = { ["Decard - "] = "Decard" } }
+local m = LFP:New("Test", store, nil, nil, nil, { perCharacter = true })
+eq("adopts empty-realm key", store.profileKeys["Decard - CAMWOW EU4 Realm 2 PvP"], "Decard")
+eq("old key removed", store.profileKeys["Decard - "], nil)
+eq("same data", m:Data().a, 1)
+io.write(string.format("0.3: %d passed, %d failed\n", pass, fail))

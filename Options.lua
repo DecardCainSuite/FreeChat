@@ -65,9 +65,14 @@ local function Build()
     kit:SwitchRow(g, "Skills", LX, kit:Y(7), COLW, GG("skill"), GS("skill"))
     kit:SwitchRow(g, "Quest rewards", LX, kit:Y(8), COLW, GG("quest"), GS("quest"))
     kit:Caption(g, "Session ledger", RX, 0)
-    kit:SwitchRow(g, "Bar on top of the window with loot", RX, kit:Y(1), COLW, Get("ledger"), Set("ledger"))
-    kit:Hint(g, "Gold and XP per hour, time to the next level, reputation and good items of this session. Hover it for details; right-click it twice to start a new session. A session starts when you log in (a /reload keeps it).", RX, kit:Y(2) + 4, COLW)
-    local preview = kit:Text(g, 12, C.text); preview:SetPoint("TOPLEFT", RX, kit:Y(5)); preview:SetWidth(COLW); preview:SetJustifyH("LEFT")
+    kit:SwitchRow(g, "Session bar above a chat window", RX, kit:Y(1), COLW, Get("ledger"), Set("ledger"))
+    kit:Dropdown(g, "Window", RX, kit:Y(2), COLW, function()
+        local items = { { key = "AUTO", label = "Automatic (Gains, else the loot window)" } }
+        for _, n in ipairs(ns.ChatWindowNames and ns.ChatWindowNames() or {}) do items[#items + 1] = { key = n, label = n } end
+        return items
+    end, function() return P().ledgerWindow or "AUTO" end, function(v) P().ledgerWindow = v; ns.Changed(); kit:Refresh() end)
+    kit:Hint(g, "Gold and XP per hour, time to the next level, reputation and good items of this session, in the tab row of the window you choose. Hover it for details; right-click it twice to start a new session. A session starts when you log in (a /reload keeps it).", RX, kit:Y(3) + 4, COLW)
+    local preview = kit:Text(g, 12, C.text); preview:SetPoint("TOPLEFT", RX, kit:Y(6)); preview:SetWidth(COLW); preview:SetJustifyH("LEFT")
     kit:OnRefresh(function()
         local s = ns.LedgerSession and ns.LedgerSession()
         preview:SetText(s and ("Now:  " .. ns.LedgerText(s, time() - s.start, nil)) or "")

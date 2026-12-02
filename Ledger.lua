@@ -1,4 +1,5 @@
--- Free Chat - session ledger: a thin bar on top of the chat window that shows loot (the Gains tab).
+-- Free Chat - session ledger: a thin bar above a chat window (the one chosen in the options, else the Gains window),
+-- in its tab row, so it never covers chat lines.
 --   1g 20s/h · 12.4k XP/h · level in 38 min · rep +75 · 3 green+
 -- Fed by normal events (once each), never by the message filters. Totals come from GetMoney / UnitXP differences,
 -- reputation and loot from the game's own message formats (Patterns.lua).
@@ -123,9 +124,16 @@ local function OnLoot(_, msg)
 end
 
 -- ------------------------------------------------------------ the bar
--- the chat window the bar sits on: the one named "Gains", else the first window 1..10 that shows loot
+-- the chat window the bar sits on: the one chosen in the options (by name), else the one named "Gains",
+-- else the first window 1..10 that shows loot
 local function TargetFrame()
     local fallback
+    local want = ns.P().ledgerWindow
+    if want and want ~= "AUTO" then
+        for _, cf in ipairs(ns.ChatFrames()) do
+            if GetChatWindowInfo and GetChatWindowInfo(cf:GetID()) == want then return cf end
+        end
+    end
     for _, cf in ipairs(ns.ChatFrames()) do
         local name = GetChatWindowInfo and GetChatWindowInfo(cf:GetID())
         if name == "Gains" then return cf end
@@ -135,6 +143,44 @@ local function TargetFrame()
         end
     end
     return fallback
+end
+
+-- names of the chat windows in use (for the options' list)
+function ns.ChatWindowNames()
+    local out = {}
+    for _, cf in ipairs(ns.ChatFrames()) do
+        local name, _, _, _, _, _, shown, _, docked = GetChatWindowInfo(cf:GetID())
+        if name and name ~= "" and (shown or docked) then out[#out + 1] = name end
+    end
+    return out
+end
+
+-- where the bar goes (pure: tested in the fake client). The bar sits in the tab row, ABOVE the window, so it never
+-- covers chat lines: from the right end of the window's tabs (tabsRight, nil = no tab) to the window's right edge.
+-- When that room is too narrow, it goes one row higher, over the whole width.
+-- returns x offset from the window's left edge, y offset above its top, width
+function ns.LedgerSpot(cfLeft, cfWidth, tabsRight, minW)
+    minW = minW or 160
+    local from = tabsRight and (tabsRight - cfLeft + 6) or 0
+    if from < 0 then from = 0 end
+    if cfWidth - from >= minW then return from, 4, cfWidth - from end
+    return 0, 28, cfWidth
+end
+
+-- right end of the tabs shown just above a chat window
+local function TabsRight(cf)
+    local top, l, r = cf:GetTop(), cf:GetLeft(), cf:GetRight()
+    if not (top and l and r) then return nil end
+    local best
+    for i = 1, (NUM_CHAT_WINDOWS or 10) do
+        local tab = _G["ChatFrame" .. i .. "Tab"]
+        if tab and tab:IsShown() and tab:GetRight() and tab:GetBottom() then
+            if math.abs(tab:GetBottom() - top) < 40 and tab:GetLeft() < r and tab:GetRight() > l then
+                best = math.max(best or 0, tab:GetRight())
+            end
+        end
+    end
+    return best
 end
 
 local function Tooltip(self)
@@ -184,10 +230,20 @@ local function BuildBar()
         if acc < 0.25 then return end
         acc = 0
         local cf = ns.P().ledger and TargetFrame()
-        if cf ~= self.cf then
-            self.cf = cf
+        -- was: on top of the window, over its first chat lines
+        -- if cf then self:SetPoint("TOPLEFT", cf, "TOPLEFT", 0, 0); self:SetPoint("TOPRIGHT", cf, "TOPRIGHT", 0, 0) end
+        if cf and cf:GetLeft() then
+            local x, y, w = ns.LedgerSpot(cf:GetLeft(), cf:GetWidth(), TabsRight(cf))
+            local key = string.format("%d:%d:%d", x, y, w)
+            if cf ~= self.cf or key ~= self.spot then
+                self.cf, self.spot = cf, key
+                self:ClearAllPoints()
+                self:SetPoint("BOTTOMLEFT", cf, "TOPLEFT", x, y)
+                self:SetWidth(w)
+            end
+        elseif cf ~= self.cf then
+            self.cf, self.spot = cf, nil
             self:ClearAllPoints()
-            if cf then self:SetPoint("TOPLEFT", cf, "TOPLEFT", 0, 0); self:SetPoint("TOPRIGHT", cf, "TOPRIGHT", 0, 0) end
         end
         self:SetAlpha((cf and cf:IsVisible()) and 1 or 0)
         self:EnableMouse(cf and cf:IsVisible() and true or false)
