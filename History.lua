@@ -33,9 +33,7 @@ function ns.KeepSent(text)
     return true
 end
 
-local function Capture(_, eb)
-    if not ns.P().history or not IsOurs(eb) then return end
-    local text = eb:GetText()
+local function Keep(text)
     if not ns.KeepSent(text) then return end
     local list = List()
     if list[#list] ~= text then
@@ -45,8 +43,23 @@ local function Capture(_, eb)
     end
     idx = 0
 end
+local function Capture(_, eb)
+    if not ns.P().history or not IsOurs(eb) then return end
+    Keep(eb:GetText())
+end
+
+-- pure: a slash command (the game runs those before sending, so "pre send" never sees them)
+function ns.IsCommand(text) return type(text) == "string" and not ns.IsSecret(text) and text:match("^%s*/%S") ~= nil end
 
 local function OnKeyDown(eb, key)
+    if key == "ENTER" or key == "NUMPADENTER" then
+        -- commands (/reload, /fnp...): taken on the Enter key, before the game runs and clears them
+        if ns.P().history then
+            local t = eb:GetText()
+            if ns.IsCommand(t) then Keep(t) end
+        end
+        return
+    end
     if key ~= "UP" and key ~= "DOWN" then return end
     if not ns.P().history or IsAltKeyDown() or ns.InLockdown() then return end
     local list = List()

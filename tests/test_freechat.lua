@@ -129,6 +129,12 @@ hook(eb, "UP"); eq("up stays", eb._text, "first message")
 hook(eb, "DOWN"); eq("down", eb._text, "second")
 hook(eb, "DOWN"); eq("down to draft", eb._text, "draft")
 LOCKDOWN = true; eb._text = "x"; hook(eb, "UP"); eq("lockdown untouched", eb._text, "x"); LOCKDOWN = false
+-- commands are taken on Enter (the game runs them before "pre send")
+eb._text = "/fnp"; hook(eb, "ENTER"); eb._text = ""
+hook(eb, "UP"); eq("up command", eb._text, "/fnp")
+eb._text = "/cast Fireball"; hook(eb, "ENTER")
+eq("secure command not kept", FreeChatDB.account.sent[#FreeChatDB.account.sent], "/fnp")
+eq("is command", ns.IsCommand(" /reload"), true)
 
 -- reply list
 local list = {}

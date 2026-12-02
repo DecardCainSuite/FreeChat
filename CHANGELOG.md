@@ -1,5 +1,6 @@
 ## Free Chat 0.3.0 (in progress, not published)
 
+- Up / Down now bring back your slash commands too (/reload, /fnp...), not only what you said. Secure commands (/cast...) stay out.
 - **Session bar**: choose the chat window it sits on (Gains tab of the options: "Window"). It now sits in the window's tab row, after the tabs, so it never covers chat lines.
 - **Separate windows**: Guild, Whispers and Gains are placed again once the game has finished opening them (they could all end up on top of each other).
 - Number boxes next to sliders: the slider follows what you type, and leaving the box keeps the value (no need to press Enter).
