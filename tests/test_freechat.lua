@@ -1,0 +1,171 @@
+local ns = NS
+local pass, fail = 0, 0
+local function eq(name, got, want)
+    if got == want then pass = pass + 1
+    else fail = fail + 1; io.write("FAIL " .. name .. "\n   got:  " .. tostring(got) .. "\n   want: " .. tostring(want) .. "\n") end
+end
+local function strip(s) return (tostring(s):gsub("|H.-|h(.-)|h", "%1"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
+FIRE("ADDON_LOADED", "FreeChat")
+FIRE("PLAYER_LOGIN")
+eq("no init error", #(FreeChatDB.errors or {}), 0)
+for _, e in ipairs(FreeChatDB.errors or {}) do io.write("  init error: " .. e.where .. ": " .. e.msg .. "\n") end
+
+-- patterns
+local p = ns.Pattern("%s dies, you gain %d experience. (%s exp %s bonus)")
+local r = ns.Match(p, "Defias Thug dies, you gain 120 experience. (+60 exp Rested bonus)")
+eq("pattern 1", r and r[1], "Defias Thug"); eq("pattern 2", r and r[2], "120"); eq("pattern 4", r and r[4], "Rested")
+local pp = ns.Pattern("%2$s gains %1$d")
+local r2 = ns.Match(pp, "Bob gains 5")
+eq("positional", r2 and r2[1], "5"); eq("positional 2", r2 and r2[2], "Bob")
+eq("no match", ns.Match(p, "hello"), nil)
+
+-- gains rewrites through the real filter chain
+local LINK = "|cff1eff00|Hitem:2589::::::::1:::::::|h[Linen Cloth]|h|r"
+local b, m = FILTER("CHAT_MSG_LOOT", "You receive loot: " .. LINK .. "x3.")
+eq("loot multiple", strip(m), "+ [Linen Cloth] x3")
+b, m = FILTER("CHAT_MSG_LOOT", "You receive loot: " .. LINK .. ".")
+eq("loot single", strip(m), "+ [Linen Cloth]")
+b, m = FILTER("CHAT_MSG_LOOT", "Megas Magisos receives loot: " .. LINK .. ".")
+eq("loot other (space in name)", strip(m), "Megas Magisos  [Linen Cloth]")
+b, m = FILTER("CHAT_MSG_COMBAT_XP_GAIN", "Defias Thug dies, you gain 120 experience.")
+eq("xp named", strip(m), "+ 120 XP  Defias Thug")
+b, m = FILTER("CHAT_MSG_COMBAT_XP_GAIN", "Defias Thug dies, you gain 120 experience. (+60 exp Rested bonus)")
+eq("xp rested", strip(m), "+ 120 XP  Defias Thug  (+60 Rested)")
+b, m = FILTER("CHAT_MSG_COMBAT_FACTION_CHANGE", "Your Stormwind reputation has increased by 25.")
+eq("rep up", strip(m), "+ 25  Stormwind")
+b, m = FILTER("CHAT_MSG_COMBAT_FACTION_CHANGE", "Your Defias Brotherhood reputation has decreased by 5.")
+eq("rep down", strip(m), "- 5  Defias Brotherhood")
+b, m = FILTER("CHAT_MSG_SKILL", "Your skill in Tailoring has increased to 87.")
+eq("skill", strip(m), "+ Tailoring 87")
+b, m = FILTER("CHAT_MSG_MONEY", "You loot 1 Silver, 20 Copper")
+eq("money", strip(m), "+ 1 Silver, 20 Copper")
+b, m = FILTER("CHAT_MSG_SYSTEM", "Experience gained: 1250.")
+eq("quest xp", strip(m), "+ 1250 XP  quest")
+b, m = FILTER("CHAT_MSG_LOOT", "Something new the game says.")
+eq("unknown passes", m, "Something new the game says.")
+-- secret passes whole
+b, m = FILTER("CHAT_MSG_LOOT", SECRET)
+eq("secret untouched", m, SECRET)
+
+-- empty system line
+b = FILTER("CHAT_MSG_SYSTEM", "")
+eq("empty system blocked", b, true)
+b = FILTER("CHAT_MSG_SYSTEM", "Hello")
+eq("system kept", b, false)
+
+-- urls
+eq("url http", strip(ns.WrapURLs("see https://wago.io/abc, ok")), "see [https://wago.io/abc], ok")
+eq("url www", strip(ns.WrapURLs("www.curseforge.com/wow")), "[www.curseforge.com/wow]")
+eq("url discord", ns.WrapURLs("join discord.gg/abcd!"):find("Haddon:FreeChat:url:discord.gg/abcd|h", 1, true) ~= nil, true)
+eq("url ip", ns.WrapURLs("server 1.2.3.4:3724") :find("url:1.2.3.4:3724", 1, true) ~= nil, true)
+eq("url inside link untouched", ns.WrapURLs(LINK .. " http://x.io"):sub(1, #LINK), LINK)
+eq("no url", ns.WrapURLs("just words."), "just words.")
+eq("number not url", ns.WrapURLs("I have 3.5 gold"), "I have 3.5 gold")
+b, m = FILTER("CHAT_MSG_GUILD", "look www.example.com", "Bob", "", "", "", "", 0, 0, "", 0, 77)
+eq("url via filter", m:find("Haddon:FreeChat:url:www.example.com", 1, true) ~= nil, true)
+
+-- spam: same text twice from the same author, different line IDs -> second blocked; same line ID (other window) -> same answer
+NOW = 2000
+b = FILTER("CHAT_MSG_CHANNEL", "WTS stuff", "Seller", "", "", "", "", 0, 0, "", 0, 501)
+eq("spam first shown", b, false)
+b = FILTER("CHAT_MSG_CHANNEL", "WTS stuff", "Seller", "", "", "", "", 0, 0, "", 0, 501)
+eq("spam same line, other window", b, false)
+NOW = 2005
+b = FILTER("CHAT_MSG_CHANNEL", "WTS  STUFF", "Seller", "", "", "", "", 0, 0, "", 0, 502)
+eq("spam repeat blocked", b, true)
+NOW = 2100
+b = FILTER("CHAT_MSG_CHANNEL", "WTS stuff", "Seller", "", "", "", "", 0, 0, "", 0, 503)
+eq("spam after window shown", b, false)
+
+-- mentions
+ns.P().mentionWords = "tank, Onyxia"
+ns.Changed()
+local hm, found = ns.HighlightMentions("need a TANK for onyxia, Decard?")
+eq("mention found", found, true)
+eq("mention text", strip(hm), "need a TANK for onyxia, Decard?")
+local _, f2 = ns.HighlightMentions("tanks are fine, Decardo")
+eq("whole words only", f2, false)
+local _, f3 = ns.HighlightMentions(LINK .. " decard")
+eq("mention after link", f3, true)
+local hm4 = ns.HighlightMentions("|cff1eff00|Hitem:1|h[Decard's Tank]|h|r")
+eq("inside link untouched", hm4, "|cff1eff00|Hitem:1|h[Decard's Tank]|h|r")
+SOUNDS = 0
+FIRE("CHAT_MSG_GUILD", "hey Decard", "Megas Magisos")
+eq("mention stored", FreeChatDB.account.mentions[1] and FreeChatDB.account.mentions[1].who, "Megas Magisos")
+eq("mention sound", SOUNDS, 1)
+FIRE("CHAT_MSG_GUILD", "hey Decard", "Decard")
+eq("own message ignored", #FreeChatDB.account.mentions, 1)
+
+-- rolls
+local n, roll, lo, hi = ns.ParseRoll("Megas Magisos rolls 57 (1-100)")
+eq("roll name", n, "Megas Magisos"); eq("roll value", roll, 57); eq("roll hi", hi, 100)
+local sorted = ns.SortRolls({ { name = "A", roll = 40, low = 1, high = 100, n = 1 }, { name = "B", roll = 90, low = 1, high = 50, n = 2 },
+                              { name = "C", roll = 75, low = 1, high = 100, n = 3 } })
+eq("roll sort", sorted[1].name .. sorted[2].name .. sorted[3].name, "CAB")
+
+-- history
+eq("keep normal", ns.KeepSent("hello"), true)
+eq("drop secure", ns.KeepSent("/cast Fireball"), false)
+eq("drop empty", ns.KeepSent("  "), false)
+eq("drop secret", ns.KeepSent(SECRET), false)
+local eb = ChatFrame1EditBox
+eb._text = "first message"
+CALLBACKS["ChatFrame.OnEditBoxPreSendText"](nil, eb)
+eb._text = "second"
+CALLBACKS["ChatFrame.OnEditBoxPreSendText"](nil, eb)
+eq("history saved", #FreeChatDB.account.sent, 2)
+local key = nil
+for f, _ in pairs({}) do end
+eb._text = "draft"
+-- the OnKeyDown hook
+local hook
+for _, h in ipairs({}) do end
+local mt = getmetatable(eb)
+hook = mt._methods.GetScript(eb, "hook:OnKeyDown")
+hook(eb, "UP"); eq("up 1", eb._text, "second")
+hook(eb, "UP"); eq("up 2", eb._text, "first message")
+hook(eb, "UP"); eq("up stays", eb._text, "first message")
+hook(eb, "DOWN"); eq("down", eb._text, "second")
+hook(eb, "DOWN"); eq("down to draft", eb._text, "draft")
+LOCKDOWN = true; eb._text = "x"; hook(eb, "UP"); eq("lockdown untouched", eb._text, "x"); LOCKDOWN = false
+
+-- reply list
+local list = {}
+ns.ReplyAdd(list, "Megas Magisos", "MAGE", true, 3)
+ns.ReplyAdd(list, "Cold", nil, true, 3)
+ns.ReplyAdd(list, "Megas Magisos", nil, true, 3)
+eq("reply order", list[1].name, "Megas Magisos"); eq("reply unread", list[1].unread, 2); eq("reply class kept", list[1].class, "MAGE")
+ns.ReplyAdd(list, "Megas Magisos", nil, false, 3)
+eq("reply read", list[1].unread, 0)
+for i = 1, 5 do ns.ReplyAdd(list, "P" .. i, nil, true, 3) end
+eq("reply cap", #list, 3)
+
+-- ledger
+eq("money fmt", strip(ns.FormatMoney(12345)), "1g 23s")
+eq("money small", strip(ns.FormatMoney(250)), "2s 50c")
+eq("big", ns.FormatBig(12400), "12.4k")
+local s = { start = 0, earned = 36000, spent = 0, xp = 6000, rep = { Stormwind = 75 }, items = 3, quality = { [2] = 2, [1] = 1 }, levels = 0 }
+eq("ledger text", strip((ns.LedgerText(s, 1800, 3000))), "7g 20s/h  ·  12.0k XP/h  ·  level in 15 min  ·  rep +75  ·  2 green+")
+MONEY = 100; FIRE("PLAYER_ENTERING_WORLD", true, false)
+MONEY = 1100; FIRE("PLAYER_MONEY")
+eq("ledger money", ns.LedgerSession().earned, 1000)
+XP, XPMAX = 900, 1000; FIRE("PLAYER_XP_UPDATE")
+XP, XPMAX = 50, 1200; FIRE("PLAYER_XP_UPDATE")
+eq("ledger xp with level up", ns.LedgerSession().xp, 800 + 150)
+FIRE("CHAT_MSG_COMBAT_FACTION_CHANGE", "Your Stormwind reputation has increased by 25.")
+eq("ledger rep", ns.LedgerSession().rep.Stormwind, 25)
+FIRE("CHAT_MSG_LOOT", "You receive loot: " .. LINK .. "x3.")
+eq("ledger items", ns.LedgerSession().items, 3)
+eq("ledger quality from colour", ns.LedgerSession().quality[2], 3)
+
+-- split layout
+local L = ns.SplitLayout(1920, 1080, { 20, 40, 430, 180 })
+eq("split narrow: whispers above guild", L.Whispers[3] > L.Guild[3], true)
+local W = ns.SplitLayout(3440, 1440, { 20, 40, 430, 180 })
+eq("split wide: whispers beside chat", W.Whispers[2] > 430, true)
+eq("gains right", L.Gains[1], "BOTTOMRIGHT")
+
+eq("no runtime error", #(FreeChatDB.errors or {}), 0)
+for _, e in ipairs(FreeChatDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
+io.write(string.format("%d passed, %d failed", pass, fail), "\n")
