@@ -219,3 +219,15 @@ eq("adopts empty-realm key", store.profileKeys["Decard - CAMWOW EU4 Realm 2 PvP"
 eq("old key removed", store.profileKeys["Decard - "], nil)
 eq("same data", m:Data().a, 1)
 io.write(string.format("0.3: %d passed, %d failed\n", pass, fail))
+
+-- ------------------------------------------------------------ 0.3b: key while the realm is unknown
+pass, fail = 0, 0
+local LFP2 = LibStub("LibFreeProfiles-1.0")
+GetRealmName = function() return "" end
+local st2 = { profiles = { MAge = { b = 2 }, Default = { b = 0 } }, profileKeys = { ["Decard - CAMWOW EU4 Realm 2 PvP"] = "MAge" } }
+local m2 = LFP2:New("Test2", st2, nil, nil, nil, { perCharacter = true })
+eq("realm unknown: known key used", m2:Data().b, 2)
+eq("no empty-realm key written", st2.profileKeys["Decard - "], nil)
+GetRealmName = function() return "CAMWOW EU4 Realm 2 PvP" end
+eq("realm known: same profile", m2:Data().b, 2)
+io.write(string.format("0.3b: %d passed, %d failed\n", pass, fail))

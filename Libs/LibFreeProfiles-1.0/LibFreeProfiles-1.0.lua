@@ -241,7 +241,22 @@ function Manager:EnsureCharacter()
     return name
 end
 
-function Manager:Key() return lib.CharKey() or "?" end
+-- While the realm is still unknown, the character's key is the one already saved with its name and a real realm
+-- (only if there is exactly one), so nothing falls back to the default profile for a moment.
+function Manager:Key()
+    local key = lib.CharKey()
+    if key then return key end
+    local name = UnitName and UnitName("player")
+    if not name or name == "" then return "?" end
+    local found
+    for k in pairs(self.store.profileKeys or {}) do
+        if k:sub(1, #name + 3) == name .. " - " and #k > #name + 3 then
+            if found then return "?" end   -- same name on two realms: wait for the realm
+            found = k
+        end
+    end
+    return found or "?"
+end
 function Manager:Current()
     if self.perCharacter then self:EnsureCharacter() end
     local n = self.store.profileKeys[self:Key()]
