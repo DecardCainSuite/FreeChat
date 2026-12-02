@@ -1,3 +1,11 @@
+## Free Chat 0.2.0
+
+- **Names in class colour inside messages**: players you know (guild, friends, group, people you target or who talk) are coloured by class when someone writes their name, names with a space included.
+- **Name card on hover**: hover a player's name in chat to see their class and level, guild rank, guild note, the main they are an alt of (from a note like "Main: Name" or "Alt of Name"), and the last lines they said.
+- **Whisper inbox**: whispers received while you fight or are away are summed up when you are back ("3 whispers while you were fighting: Megas Magisos (2), Cold"); click to open the Whispers tab.
+- **[Whisper] on group searches**: posts like "LFM Deadmines need heal" in public channels get a [Whisper] link that opens a whisper to the poster with your class and level already typed.
+- The setup wizard of Free Hub asks about the chat windows when it is installed (Free Chat then does not ask again).
+
 ## Free Chat 0.1.0
 
 First version.

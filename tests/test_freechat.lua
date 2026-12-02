@@ -169,3 +169,32 @@ eq("gains right", L.Gains[1], "BOTTOMRIGHT")
 eq("no runtime error", #(FreeChatDB.errors or {}), 0)
 for _, e in ipairs(FreeChatDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
 io.write(string.format("%d passed, %d failed", pass, fail), "\n")
+
+-- ===== 0.2: names, inbox, LFG
+pass, fail = 0, 0
+ns.PutName("Megas Magisos", "MAGE", 24, { guild = true, rank = "Officer", note = "Main: Cold", main = "Cold" })
+ns.PutName("Cold", "MAGE", 60)
+eq("colour two-word name", ns.ColourNames("ask Megas Magisos now"), "ask |cff3fc7ebMegas Magisos|r now")
+eq("colour one-word name", ns.ColourNames("Cold, come"), "|cff3fc7ebCold|r, come")
+eq("no partial", ns.ColourNames("Colder"), "Colder")
+eq("link untouched", ns.ColourNames("|Hplayer:Cold|h[Cold]|h"), "|Hplayer:Cold|h[Cold]|h")
+eq("colour code untouched", ns.ColourNames("|cffff0000Cold|r"), "|cffff0000Cold|r")
+eq("texture untouched", ns.ColourNames("|TInterface\\Cold:0|t x"), "|TInterface\\Cold:0|t x")
+eq("main from note", ns.MainFromNote("Main: Megas Magisos"), "Megas Magisos")
+eq("alt of", ns.MainFromNote("alt of Cold"), "Cold")
+eq("alt de", ns.MainFromNote("alt de Cold"), "Cold")
+eq("plain note", ns.MainFromNote("good healer"), nil)
+eq("inbox text", ns.InboxText({ ["Megas Magisos"] = 2, Cold = 1 }, { "Megas Magisos", "Cold" }, "fighting"),
+   "3 whispers while you were fighting: Megas Magisos (2), Cold")
+eq("inbox empty", ns.InboxText({}, {}, "x"), nil)
+eq("lfm", ns.IsGroupPost("LFM Deadmines need heal"), true)
+eq("lf2m", ns.IsGroupPost("LF2M SFK!"), true)
+eq("need tank", ns.IsGroupPost("need tank for RFC"), true)
+eq("not lfg", ns.IsGroupPost("selling linen cloth"), false)
+eq("not inside word", ns.IsGroupPost("elfgate"), false)
+local b2, m2 = FILTER("CHAT_MSG_CHANNEL", "LFM DM need heal", "Megas Magisos", "", "", "", "", 0, 0, "", 0, 900)
+eq("lfg link added", m2:find("Haddon:FreeChat:lfg:Megas Magisos|h[Whisper]", 1, true) ~= nil, true)
+eq("name coloured in lfg post", m2:find("|cff3fc7eb", 1, true) == nil, true)
+eq("no runtime error 0.2", #(FreeChatDB.errors or {}), 0)
+for _, e in ipairs(FreeChatDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
+io.write(string.format("0.2: %d passed, %d failed\n", pass, fail))

@@ -3,7 +3,7 @@
 ## Notes: Chat that knows your game: a Gains tab with gold and XP per hour, a reply bar for whispers, clickable links, copy, mentions, roll tracker, ready-made chat windows. /fchat
 ## Category: Chat
 ## Author: DecardCain
-## Version: 0.1.0
+## Version: 0.2.0
 ## IconTexture: Interface\AddOns\FreeChat\Media\icon
 ## OptionalDeps: FreeHub, FreeLFG, FreeGuild, LibSharedMedia-3.0, SharedMediaAdditionalFonts
 ## SavedVariables: FreeChatDB
@@ -28,6 +28,9 @@ Mentions.lua
 Rolls.lua
 History.lua
 Reply.lua
+Names.lua
+Inbox.lua
+LFG.lua
 Windows.lua
 Options.lua
 Minimap.lua

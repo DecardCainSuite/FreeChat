@@ -7,7 +7,7 @@ local C = UI.C
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 
 local kit = UI:New({ name = "FreeChatOptions", title = "Free Chat", sub = "Chat", addon = ADDON,
-                     icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 900, h = 640 })
+                     icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 900, h = 700 })
 kit.o.tabs = { { "chat", "Chat" }, { "gains", "Gains" }, { "mentions", "Mentions" }, { "windows", "Windows" }, { "profiles", "Profiles" } }
 ns.kit = kit
 
@@ -44,6 +44,12 @@ local function Build()
     kit:Caption(p, "Rolls", RX, kit:Y(7))
     kit:SwitchRow(p, "Track /roll results", RX, kit:Y(8), COLW, Get("rolls"), Set("rolls"))
     kit:SwitchRow(p, "Open the roll table in a group", RX, kit:Y(9), COLW, Get("rollsAutoShow"), Set("rollsAutoShow"))
+    kit:SwitchRow(p, "Sum up whispers missed in a fight", RX, kit:Y(10), COLW, Get("inbox"), Set("inbox"))
+    kit:SwitchRow(p, "[Whisper] link on group-search posts", RX, kit:Y(11), COLW, Get("lfgLinks"), Set("lfgLinks"))
+
+    kit:Caption(p, "Names", LX, kit:Y(10))
+    kit:SwitchRow(p, "Names in class colour inside messages", LX, kit:Y(11), COLW, Get("classColorsInText"), Set("classColorsInText"))
+    kit:SwitchRow(p, "Card on hover: rank, note, main, last lines", LX, kit:Y(12), COLW, Get("nameHover"), Set("nameHover"))
 
     -- ======================================================= gains
     local g = pages.gains

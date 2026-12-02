@@ -36,6 +36,12 @@ ns.DEFAULTS = {
     replyBar = true,
     replyChips = 3,
 
+    -- names and whispers
+    classColorsInText = true,  -- names of known players in class colour inside messages
+    nameHover = true,          -- hovering a name shows class, level, guild rank, note, main and their last lines
+    inbox = true,              -- sum up the whispers received while fighting or away
+    lfgLinks = true,           -- [Whisper] after group-search messages in public channels
+
     -- windows
     windowLayout = "ASK",      -- ASK (the first time) | ALL (one window, tabs) | SPLIT (one window per kind)
     font = "ARIALN",
