@@ -311,18 +311,22 @@ function Kit:SliderRow(parent, text, x, y, width, get, set, o)
         if updating then return end
         v = math.floor(v / o.step + 0.5) * o.step
         set(clamp(v))
+        if box and not box:HasFocus() then box:SetText(lib.fmtNum(clamp(v))) end
     end)
     s:SetScript("OnMouseWheel", function(_, d)
         local v = (tonumber(get()) or 0) + d * o.step * (IsShiftKeyDown() and 10 or 1)
         set(clamp(v))
+        if self.Refresh then self:Refresh() end   -- setters do not always refresh (Free Threat): redraw here
     end)
     s:SetScript("OnEnter", function() thumb:SetVertexColor(unpack(C.accent)) end)
     s:SetScript("OnLeave", function() thumb:SetVertexColor(unpack(C.text)) end)
     local kit = self
     box:SetScript("OnEnterPressed", function(b)
         local v = lib.num(b:GetText())
+        if v ~= nil then set(clamp(v)) end
+        b.cancel = true          -- the focus loss below must not set it a second time
         b:ClearFocus()
-        if v ~= nil then set(clamp(v)) else kit:Refresh() end
+        kit:Refresh()            -- setters do not always refresh: the slider and the box show the kept value
     end)
     box:SetScript("OnEscapePressed", function(b) b.cancel = true; b:ClearFocus(); kit:Refresh() end)
     -- typing moves the slider at once (nothing is saved yet: "2" on the way to "240" must not resize anything)
@@ -335,11 +339,13 @@ function Kit:SliderRow(parent, text, x, y, width, get, set, o)
         updating = false
         paint(clamp(v))
     end)
+    box:HookScript("OnEditFocusGained", function(b) b.cancel = nil end)
     -- leaving the box (click elsewhere, Tab) keeps what was typed, like Enter
     box:HookScript("OnEditFocusLost", function(b)
         if b.cancel then b.cancel = nil; return end
         local v = lib.num(b:GetText())
-        if v ~= nil and v ~= tonumber(get()) then set(clamp(v)) else kit:Refresh() end
+        if v ~= nil and v ~= tonumber(get()) then set(clamp(v)) end
+        kit:Refresh()
     end)
     self:OnRefresh(function()
         local v = tonumber(get()) or o.lo
