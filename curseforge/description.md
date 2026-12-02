@@ -10,7 +10,13 @@
 
 ## Gallery (title — description)
 
-(to make from in-game screenshots)
+1. `images/fchat_1.png` — **Free Chat** — The game's own chat, easier to read and quicker to answer. It keeps Blizzard's chat windows: Edit Mode, the combat log and other addons keep working.
+2. `images/fchat_2.png` — **Gains, in short lines** — Loot, XP, reputation, skills and money as one short line each, in any client language.
+3. `images/fchat_3.png` — **Answer in one click** — The last people who whispered you, as buttons above the typing box, with unread counts.
+4. `images/fchat_4.png` — **Know who is talking** — Hover a name in chat: class, level, guild rank, note, the main they are an alt of, and their last lines.
+5. `images/fchat_5.png` — **Mentions and rolls** — Your name, your characters and your own words are highlighted, with a sound and a short message on screen.
+
+The slides have dashed frames waiting for screenshots: see `curseforge/shots/README.md`, then run `python3 curseforge/build_gallery.py` from the repo root.
 
 ---
 

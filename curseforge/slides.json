@@ -1,0 +1,23 @@
+{
+  "addon": "FreeChat", "name": "Free Chat", "prefix": "fchat",
+  "slides": [
+    { "text": "The game's own chat, easier to read and quicker to answer. It keeps Blizzard's chat windows: Edit Mode, the combat log and other addons keep working.",
+      "bullets": ["**Gains** in short lines, with gold and XP per hour", "A **reply bar** for whispers, names with a space included", "Clickable links, copy, mentions, roll tracker", "Ready-made windows for your screen"],
+      "shots": [ { "id": "hero", "what": "The chat with its tabs Chat, Combat, Guild, Gains, Whispers", "tag": "5 ready-made tabs" } ] },
+    { "title": "Gains, in short lines", "text": "Loot, XP, reputation, skills and money as one short line each, in any client language.",
+      "bullets": ["`+ [Linen Cloth] x3`", "`+ 120 XP  Defias Thug  (+60 rested)`", "Session bar: **gold/h**, **XP/h**, time to the next level"],
+      "shots": [ { "id": "gains", "what": "The Gains tab after a few kills, with the session bar on top", "tag": "Session ledger" } ] },
+    { "title": "Answer in one click", "text": "The last people who whispered you, as buttons above the typing box, with unread counts.",
+      "bullets": ["Works with names that have a space", "Up / Down bring back what you sent, kept between sessions", "Whispers missed in a fight are summed up after it"],
+      "shots": [ { "id": "reply", "what": "Typing box open, the reply bar above it with 2-3 names", "tag": "Reply bar" },
+                 { "id": "inbox", "what": "The summary line after a fight: \"3 whispers while you were fighting\"" } ] },
+    { "title": "Know who is talking", "text": "Hover a name in chat: class, level, guild rank, note, the main they are an alt of, and their last lines.",
+      "bullets": ["Names of people you know in class colour inside messages", "Web addresses clickable, copied in one click", "`[Whisper]` on group-search posts"],
+      "shots": [ { "id": "namecard", "what": "The card shown when hovering a guild member's name", "tag": "Name card" },
+                 { "id": "link", "what": "A clickable web address and its copy box" } ] },
+    { "title": "Mentions and rolls", "text": "Your name, your characters and your own words are highlighted, with a sound and a short message on screen.",
+      "bullets": ["Every mention kept in a list: `/fchat mentions`", "`/roll` results in a small table, best first", "A copy button on every chat window"],
+      "shots": [ { "id": "mention", "what": "A highlighted mention in Guild chat and the message at the top of the screen", "tag": "Mentions" },
+                 { "id": "rolls", "what": "The roll table after a loot roll" } ] }
+  ]
+}
