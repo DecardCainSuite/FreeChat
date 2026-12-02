@@ -140,6 +140,8 @@ end
 local ask
 function ns.AskLayout(force)
     if not force and ns.P().windowLayout ~= "ASK" then return end
+    -- the Free Hub setup wizard asks the same question: let it do so
+    if not force and FreeHubSetup and FreeHubSetup.Pending and FreeHubSetup.Pending() then return end
     if not ask then
         ask = CreateFrame("Frame", "FreeChatLayoutAsk", UIParent)
         ask:SetSize(520, 250); ask:SetPoint("CENTER", 0, 120)
@@ -176,3 +178,9 @@ ns.Module("windows", function()
     end)
     C_Timer.After(6, function() if not InCombatLockdown() then ns.AskLayout(false) end end)
 end)
+
+-- for the Free Hub setup wizard
+FreeChatAPI = {
+    BuildWindows = function(mode) ns.BuildWindows(mode) end,
+    SetLayout = function(mode) ns.P().windowLayout = mode end,
+}
