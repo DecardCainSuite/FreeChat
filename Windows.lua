@@ -1,0 +1,178 @@
+-- Free Chat - ready-made chat windows. The first time (or /fchat setup) the player chooses:
+--   ALL   : one window with five tabs: Chat, Combat, Guild, Gains, Whispers
+--   SPLIT : Chat and Combat stay where they are; Guild, Whispers and Gains get their own window, placed from the
+--           screen size (wide screens put Whispers next to Chat instead of above it)
+--
+-- Built only out of combat, by CALLING the game's own chat window functions (as reference UI's installer does): reset to
+-- the game's defaults, open new windows, set their message groups and channels, save. No FCF function is hooked.
+-- Chat window 1 is left where the game's Edit Mode keeps it.
+
+local ADDON, ns = ...
+local UI = LibStub("LibFreeUI-1.0")
+local C = UI.C
+
+-- message groups of each tab
+ns.WINDOW_GROUPS = {
+    Chat = { "SAY", "YELL", "EMOTE", "TEXT_EMOTE", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING",
+             "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER", "SYSTEM", "ERRORS", "IGNORED", "CHANNEL", "MONSTER_SAY",
+             "MONSTER_YELL", "MONSTER_EMOTE", "MONSTER_WHISPER", "MONSTER_BOSS_EMOTE", "MONSTER_BOSS_WHISPER",
+             "BG_HORDE", "BG_ALLIANCE", "BG_NEUTRAL", "AFK", "DND" },
+    Guild = { "GUILD", "OFFICER", "GUILD_ACHIEVEMENT" },
+    Gains = { "LOOT", "MONEY", "CURRENCY", "COMBAT_XP_GAIN", "COMBAT_HONOR_GAIN", "COMBAT_FACTION_CHANGE", "SKILL",
+              "TRADESKILLS", "ACHIEVEMENT", "COMBAT_MISC_INFO", "PET_INFO", "OPENING" },
+    Whispers = { "WHISPER", "WHISPER_INFORM", "BN_WHISPER", "BN_WHISPER_INFORM", "BN_INLINE_TOAST_ALERT" },
+}
+
+-- ------------------------------------------------------------ the game's functions, old or new names
+local function Call(obj, method, globalName, utilName, ...)
+    if obj and obj[method] then return pcall(obj[method], obj, ...) end
+    if utilName and ChatFrameUtil and ChatFrameUtil[utilName] then return pcall(ChatFrameUtil[utilName], obj, ...) end
+    if globalName and _G[globalName] then return pcall(_G[globalName], obj, ...) end
+    return false, "missing " .. method
+end
+local function RemoveAllGroups(cf) return Call(cf, "RemoveAllMessageGroups", "ChatFrame_RemoveAllMessageGroups", "RemoveAllMessageGroups") end
+local function AddGroup(cf, g) return Call(cf, "AddMessageGroup", "ChatFrame_AddMessageGroup", "AddMessageGroup", g) end
+local function RemoveGroup(cf, g) return Call(cf, "RemoveMessageGroup", "ChatFrame_RemoveMessageGroup", "RemoveMessageGroup", g) end
+local function AddChannel(cf, ch) return Call(cf, "AddChannel", "ChatFrame_AddChannel", "AddChannel", ch) end
+local function RemoveChannel(cf, ch) return Call(cf, "RemoveChannel", "ChatFrame_RemoveChannel", "RemoveChannel", ch) end
+
+local function Save(cf)
+    if FCF_SavePositionAndDimensions then pcall(FCF_SavePositionAndDimensions, cf)
+    elseif FCF_StopDragging then pcall(FCF_StopDragging, cf) end
+end
+
+-- the channels the player is in: list of { name, isCommunity }
+local function JoinedChannels()
+    local out = {}
+    if not GetChannelList then return out end
+    local t = { GetChannelList() }
+    for i = 1, #t, 3 do
+        local name = t[i + 1]
+        if type(name) == "string" and not ns.IsSecret(name) then
+            out[#out + 1] = { name = name, community = name:find("^Community:") ~= nil }
+        end
+    end
+    return out
+end
+
+local function SetGroups(cf, groups)
+    RemoveAllGroups(cf)
+    for _, g in ipairs(groups) do AddGroup(cf, g) end
+end
+
+-- the positions of SPLIT, from the screen size (pure: tested in the fake client)
+-- chat = { left, bottom, width, height } of chat window 1; returns { Guild = {point, x, y, w, h}, ... }
+function ns.SplitLayout(screenW, screenH, chat)
+    local cl, cb, cw, ch = chat[1] or 20, chat[2] or 40, chat[3] or 430, chat[4] or 180
+    local gap = 34                                  -- room for a tab row
+    local wide = screenW >= 2200
+    local L = {}
+    if wide then
+        -- Whispers beside Chat, Guild above Chat
+        L.Whispers = { "BOTTOMLEFT", cl + cw + 16, cb, math.min(420, cw), ch }
+        L.Guild = { "BOTTOMLEFT", cl, cb + ch + gap, cw, math.floor(ch * 0.8) }
+    else
+        L.Guild = { "BOTTOMLEFT", cl, cb + ch + gap, cw, math.floor(ch * 0.7) }
+        L.Whispers = { "BOTTOMLEFT", cl, cb + ch + gap + math.floor(ch * 0.7) + gap, cw, math.floor(ch * 0.6) }
+    end
+    -- Gains: right side, above the bottom-right corner (bags, micro menu)
+    local gw, gh = math.min(360, math.floor(screenW * 0.2)), math.floor(ch * 0.75)
+    L.Gains = { "BOTTOMRIGHT", -20, math.floor(screenH * 0.14), gw, gh }
+    -- keep everything on screen
+    for _, v in pairs(L) do
+        if v[3] + v[5] > screenH - 60 then v[3] = math.max(40, screenH - 60 - v[5]) end
+    end
+    return L
+end
+
+local function Place(cf, spec)
+    if FCF_UnDockFrame then pcall(FCF_UnDockFrame, cf) end
+    cf:ClearAllPoints()
+    cf:SetPoint(spec[1], UIParent, spec[1], spec[2], spec[3])
+    cf:SetSize(spec[4], spec[5])
+    if FCF_SetLocked then pcall(FCF_SetLocked, cf, false) end
+    Save(cf)
+end
+
+function ns.BuildWindows(mode)
+    if InCombatLockdown() then ns.Print("chat windows will be set up after this fight."); ns.pendingLayout = mode; return end
+    if not (FCF_ResetChatWindows and FCF_OpenNewWindow and FCF_SetWindowName) then ns.Print("this client lacks the chat window functions.") return end
+    pcall(SetCVar, "whisperMode", "inline")           -- whispers go to the Whispers tab, not a new window per person
+    pcall(FCF_ResetChatWindows)
+    local cf1 = ChatFrame1
+    FCF_SetWindowName(cf1, "Chat")
+    local frames = { Chat = cf1 }
+    for _, name in ipairs({ "Guild", "Gains", "Whispers" }) do
+        local ok, cf = pcall(FCF_OpenNewWindow, name)
+        if ok and cf then frames[name] = cf
+        else
+            -- older clients return nothing: find the window by its name
+            for i = 1, (NUM_CHAT_WINDOWS or 10) do
+                local n = GetChatWindowInfo(i)
+                if n == name then frames[name] = _G["ChatFrame" .. i] end
+            end
+        end
+    end
+    for name, cf in pairs(frames) do SetGroups(cf, ns.WINDOW_GROUPS[name]) end
+    -- channels: world channels in Chat, communities in Guild
+    for _, ch in ipairs(JoinedChannels()) do
+        if ch.community then
+            if frames.Guild then AddChannel(frames.Guild, ch.name) end
+            RemoveChannel(cf1, ch.name)
+        else
+            AddChannel(cf1, ch.name)
+        end
+    end
+    if mode == "SPLIT" then
+        local chat = { cf1:GetLeft() or 20, cf1:GetBottom() or 40, cf1:GetWidth() or 430, cf1:GetHeight() or 180 }
+        local L = ns.SplitLayout(UIParent:GetWidth(), UIParent:GetHeight(), chat)
+        for name, spec in pairs(L) do if frames[name] then Place(frames[name], spec) end end
+    end
+    for _, cf in pairs(frames) do Save(cf) end
+    if FCFDock_SelectWindow and GENERAL_CHAT_DOCK then pcall(FCFDock_SelectWindow, GENERAL_CHAT_DOCK, cf1) end
+    ns.P().windowLayout = mode
+    ns.Print(mode == "SPLIT" and "chat set up: Chat and Combat, plus separate Guild, Whispers and Gains windows (drag their tabs to move them)."
+        or "chat set up: one window with Chat, Combat, Guild, Gains and Whispers tabs.")
+    ns.Print("if the chat window moves back after a reload, open Edit Mode, move it a little and save the layout there.")
+end
+
+-- ------------------------------------------------------------ the question
+local ask
+function ns.AskLayout(force)
+    if not force and ns.P().windowLayout ~= "ASK" then return end
+    if not ask then
+        ask = CreateFrame("Frame", "FreeChatLayoutAsk", UIParent)
+        ask:SetSize(520, 250); ask:SetPoint("CENTER", 0, 120)
+        ask:SetFrameStrata("DIALOG"); ask:SetToplevel(true); ask:EnableMouse(true)
+        tinsert(UISpecialFrames, "FreeChatLayoutAsk")
+        local bg = ask:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(unpack(C.bg))
+        local top = ask:CreateTexture(nil, "BORDER"); top:SetHeight(2); top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetColorTexture(unpack(C.accent))
+        local t = ask:CreateFontString(nil, "OVERLAY"); UI.SetFont(t, 17); t:SetPoint("TOPLEFT", 18, -16); t:SetText("Free Chat: how do you want your chat?"); t:SetTextColor(unpack(C.text))
+        local h = ask:CreateFontString(nil, "OVERLAY"); UI.SetFont(h, 12); h:SetPoint("TOPLEFT", 18, -42); h:SetPoint("RIGHT", -18, 0); h:SetJustifyH("LEFT")
+        h:SetTextColor(unpack(C.muted)); h:SetText("Five kinds of messages: Chat, Combat, Guild, Gains (loot, XP, reputation) and Whispers. Your current chat windows will be replaced. You can change your mind later with /fchat setup.")
+        local function Choice(x, title, text, mode)
+            local b = CreateFrame("Button", nil, ask); b:SetSize(234, 110); b:SetPoint("TOPLEFT", x, -86)
+            local bb = b:CreateTexture(nil, "BACKGROUND"); bb:SetAllPoints(); bb:SetColorTexture(unpack(C.panel))
+            local mark = b:CreateTexture(nil, "BORDER"); mark:SetHeight(2); mark:SetPoint("BOTTOMLEFT"); mark:SetPoint("BOTTOMRIGHT"); mark:SetColorTexture(unpack(C.accent)); mark:Hide()
+            local tt = b:CreateFontString(nil, "OVERLAY"); UI.SetFont(tt, 14); tt:SetPoint("TOPLEFT", 12, -12); tt:SetText(title); tt:SetTextColor(unpack(C.accent))
+            local tx = b:CreateFontString(nil, "OVERLAY"); UI.SetFont(tx, 12); tx:SetPoint("TOPLEFT", 12, -34); tx:SetPoint("RIGHT", -12, 0); tx:SetJustifyH("LEFT")
+            tx:SetText(text); tx:SetTextColor(unpack(C.dim))
+            b:SetScript("OnEnter", function() bb:SetColorTexture(unpack(C.control)); mark:Show() end)
+            b:SetScript("OnLeave", function() bb:SetColorTexture(unpack(C.panel)); mark:Hide() end)
+            b:SetScript("OnClick", function() ask:Hide(); ns.BuildWindows(mode) end)
+        end
+        Choice(18, "One window", "Everything in one place, one tab per kind. Best on small screens.", "ALL")
+        Choice(268, "Separate windows", "Guild, Whispers and Gains in their own windows, placed for your screen size. Best on wide screens.", "SPLIT")
+        local later = CreateFrame("Button", nil, ask); later:SetSize(120, 24); later:SetPoint("BOTTOMRIGHT", -14, 12)
+        local lt = later:CreateFontString(nil, "OVERLAY"); UI.SetFont(lt, 12); lt:SetPoint("RIGHT"); lt:SetText("Keep my chat"); lt:SetTextColor(unpack(C.muted))
+        later:SetScript("OnClick", function() ask:Hide(); ns.P().windowLayout = "KEEP" end)
+    end
+    ask:Show()
+end
+
+ns.Module("windows", function()
+    ns.On("PLAYER_REGEN_ENABLED", function()
+        if ns.pendingLayout then local m = ns.pendingLayout; ns.pendingLayout = nil; ns.BuildWindows(m) end
+    end)
+    C_Timer.After(6, function() if not InCombatLockdown() then ns.AskLayout(false) end end)
+end)

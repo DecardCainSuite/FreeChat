@@ -1,0 +1,129 @@
+-- Free Chat - reply bar: the last people who whispered you, as buttons above the typing box.
+-- Click a button = start a whisper to that person (names with a space work: the name is never typed as text).
+-- Each button shows the class colour and how many whispers are unread; sending them a whisper clears it.
+--
+-- Taint note: opening a whisper from an addon click goes through the game's SendTell, which sets the box's chat type
+-- from addon code. Outside chat lockdown this is what Free LFG's "Custom" button already does. During lockdown
+-- (encounters, challenge modes, PvP) the bar does nothing and says to use R (the game's own reply). [check in game]
+
+local ADDON, ns = ...
+local UI = LibStub("LibFreeUI-1.0")
+local C = UI.C
+
+local people = {}      -- newest first: { name, class, unread, last }
+local bar, buttons = nil, {}
+local box              -- the edit box currently shown
+
+-- pure: add a whisper to the list (newest first, one entry per person, at most n)
+function ns.ReplyAdd(list, name, class, incoming, n)
+    for i, p in ipairs(list) do
+        if p.name == name then
+            table.remove(list, i)
+            p.class = class or p.class
+            if incoming then p.unread = (p.unread or 0) + 1 else p.unread = 0 end
+            table.insert(list, 1, p)
+            return list
+        end
+    end
+    table.insert(list, 1, { name = name, class = class, unread = incoming and 1 or 0 })
+    while #list > (n or 3) do table.remove(list) end
+    return list
+end
+
+local function Open(name)
+    if ns.InLockdown() then ns.Print("chat is locked during this fight: press R to answer (the game's reply).") return end
+    local send = (ChatFrameUtil and ChatFrameUtil.SendTell) or ChatFrame_SendTell
+    if send then pcall(send, name) end
+end
+
+local function Layout()
+    if not bar then return end
+    local P = ns.P()
+    local shown = P.replyBar and box and box:IsVisible() and #people > 0
+    if not shown then bar:Hide() return end
+    bar:ClearAllPoints()
+    bar:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 4, 2)
+    local x = 0
+    for i = 1, 5 do
+        local b, p = buttons[i], people[i]
+        if p and i <= (tonumber(P.replyChips) or 3) then
+            b.p = p
+            local short = ns.Short(p.name) or p.name
+            b.t:SetText("|c" .. ns.ClassHex(p.class) .. short .. "|r" .. ((p.unread or 0) > 0 and ("  |cffff8a3d" .. p.unread .. "|r") or ""))
+            b:SetWidth(b.t:GetStringWidth() + 16)
+            b:ClearAllPoints(); b:SetPoint("LEFT", bar, "LEFT", x, 0)
+            x = x + b:GetWidth() + 4
+            b:Show()
+        else b:Hide() end
+    end
+    bar:SetWidth(math.max(1, x)); bar:Show()
+end
+ns.ReplyLayout = Layout
+
+local function Build()
+    bar = CreateFrame("Frame", "FreeChatReplyBar", UIParent)
+    bar:SetHeight(20); bar:SetFrameStrata("DIALOG")
+    for i = 1, 5 do
+        local b = CreateFrame("Button", nil, bar)
+        b:SetHeight(20)
+        local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.07, 0.074, 0.085, 0.9)
+        local line = b:CreateTexture(nil, "BORDER"); line:SetHeight(1); line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT")
+        line:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.6)
+        b.t = b:CreateFontString(nil, "OVERLAY"); UI.SetFont(b.t, 12); b.t:SetPoint("CENTER")
+        b:SetScript("OnClick", function(self) if self.p then Open(self.p.name) end end)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("Whisper " .. (self.p and self.p.name or ""), 1, 1, 1)
+            if self.p and (self.p.unread or 0) > 0 then GameTooltip:AddLine(self.p.unread .. " unread", 1, 0.54, 0.24) end
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        buttons[i] = b
+    end
+    bar:Hide()
+end
+
+local function ClassOf(guid)
+    if not guid or ns.IsSecret(guid) or not GetPlayerInfoByGUID then return nil end
+    local ok, _, class = pcall(GetPlayerInfoByGUID, guid)
+    if ok then return class end
+end
+
+ns.Module("reply", function()
+    Build()
+    ns.On("CHAT_MSG_WHISPER", function(_, msg, author, _, _, _, flags, _, _, _, _, _, guid)
+        author = ns.Str(author)
+        if not author or (ns.Str(flags) == "GM") then return end
+        ns.ReplyAdd(people, author, ClassOf(guid), true, 5)
+        Layout()
+    end)
+    ns.On("CHAT_MSG_WHISPER_INFORM", function(_, msg, target, _, _, _, _, _, _, _, _, _, guid)
+        target = ns.Str(target)
+        if not target then return end
+        ns.ReplyAdd(people, target, ClassOf(guid), false, 5)
+        Layout()
+    end)
+    if EventRegistry and EventRegistry.RegisterCallback then
+        EventRegistry:RegisterCallback("ChatFrame.OnEditBoxShow", function(_, eb) if ns.IsPermanentEditBox(eb) then box = eb; Layout() end end, "FreeChat_ReplyShow")
+        EventRegistry:RegisterCallback("ChatFrame.OnEditBoxHide", function(_, eb) if eb == box then Layout() end end, "FreeChat_ReplyHide")
+    end
+    ns.OnSetting(Layout)
+end)
+
+-- ------------------------------------------------------------ /tt and /tf: whisper your target or focus
+local function WhisperUnit(unit, text)
+    if not (UnitExists(unit) and UnitIsPlayer(unit)) then ns.Print("no player " .. unit .. ".") return end
+    local name, realm = UnitName(unit)
+    if ns.IsSecret(name) or not name then return end
+    if realm and realm ~= "" and not ns.IsSecret(realm) then name = name .. "-" .. realm end
+    Open(name)
+    text = text and text:gsub("^%s+", "")
+    if text and text ~= "" then
+        local eb = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow() or box
+        if eb and eb.Insert then eb:Insert(text) end
+    end
+end
+SLASH_FREECHATTT1 = "/tt"
+SlashCmdList.FREECHATTT = function(msg) WhisperUnit("target", msg) end
+SLASH_FREECHATTF1 = "/tf"
+SlashCmdList.FREECHATTF = function(msg) WhisperUnit("focus", msg) end

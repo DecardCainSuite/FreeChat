@@ -1,0 +1,33 @@
+## Interface: 16001
+## Title: Free Chat
+## Notes: Chat that knows your game: a Gains tab with gold and XP per hour, a reply bar for whispers, clickable links, copy, mentions, roll tracker, ready-made chat windows. /fchat
+## Category: Chat
+## Author: DecardCain
+## Version: 0.1.0
+## IconTexture: Interface\AddOns\FreeChat\Media\icon
+## OptionalDeps: FreeHub, FreeLFG, FreeGuild, LibSharedMedia-3.0, SharedMediaAdditionalFonts
+## SavedVariables: FreeChatDB
+
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+Libs\LibFreeProfiles-1.0\LibFreeProfiles-1.0.lua
+Libs\LibFreeMedia-1.0\LibFreeMedia-1.0.lua
+Libs\LibFreeUI-1.0\LibFreeUI-1.0.lua
+
+Defaults.lua
+Core.lua
+Patterns.lua
+Filters.lua
+Gains.lua
+Ledger.lua
+Links.lua
+Copy.lua
+Mentions.lua
+Rolls.lua
+History.lua
+Reply.lua
+Windows.lua
+Options.lua
+Minimap.lua
