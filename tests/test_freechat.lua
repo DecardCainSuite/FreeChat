@@ -214,7 +214,7 @@ eq("ledger above tabs x", x, 0); eq("ledger above tabs y", y, 28); eq("ledger ab
 x, y, w = NS.LedgerSpot(100, 430, nil)              -- no tab
 eq("ledger no tab", x, 0); eq("ledger no tab w", w, 430)
 local LFP = LibStub("LibFreeProfiles-1.0")
-eq("lfp minor 3", select(2, LibStub:GetLibrary("LibFreeProfiles-1.0")), 3)
+eq("lfp minor 4", select(2, LibStub:GetLibrary("LibFreeProfiles-1.0")), 4)
 GetRealmName = function() return "" end; GetNormalizedRealmName = nil
 eq("no key while realm unknown", LFP.CharKey(), nil)
 GetRealmName = function() return "CAMWOW EU4 Realm 2 PvP" end
@@ -236,6 +236,16 @@ eq("realm unknown: known key used", m2:Data().b, 2)
 eq("no empty-realm key written", st2.profileKeys["Decard - "], nil)
 GetRealmName = function() return "CAMWOW EU4 Realm 2 PvP" end
 eq("realm known: same profile", m2:Data().b, 2)
+-- 4: a realm that never comes (seen on Forever) and no saved key: "Name - ", never the shared "?"
+GetRealmName = function() return "" end
+local st3 = { profiles = { ["Free UI"] = { b = 9 }, Default = { b = 0 } }, profileKeys = { ["?"] = "Free UI" } }
+local m3 = LFP2:New("Test3", st3, nil, nil, nil, { perCharacter = true })
+eq("no shared ? key", st3.profileKeys["?"], nil)
+m3:Set("Free UI", m3:Current())
+eq("realm-less key kept", st3.profileKeys["Decard - "], "Free UI")
+eq("profile active", m3:Data().b, 9)
+GetRealmName = function() return "CAMWOW EU4 Realm 2 PvP" end
+eq("realm known later: taken over", m3:Current(), "Free UI")
 io.write(string.format("0.3b: %d passed, %d failed\n", pass, fail))
 
 -- Free UI layout (0.3)
