@@ -167,14 +167,18 @@ function ns.ApplyAliases()
             local line = a[2] .. ((msg and msg ~= "") and (" " .. msg) or "")
             local cmd, rest = line:match("^(/%S+)%s*(.-)$")
             if IsSecureCmd and IsSecureCmd(cmd) then ns.Print(cmd .. " can only run from a macro.") return end
-            if cmd == "/reload" or cmd == "/rl" then ReloadUI() return end
+            -- ReloadUI is protected here: an alias cannot reload (type /reload, or use a "Reload" macro)
+            if cmd == "/reload" or cmd == "/rl" then ns.Print("/reload cannot run from an alias on this client: type /reload.") return end
             local fn = FindSlash(cmd)
             if fn then fn(rest or "") else ns.Print("unknown command " .. cmd .. ".") end
         end
         aliasCount = math.max(aliasCount, i)
     end
-    -- the game caches slash commands: forget the cache so new aliases are found
-    if hash_SlashCmdList then for k in pairs(hash_SlashCmdList) do hash_SlashCmdList[k] = nil end end
+    -- Never touch the game's cache of slash commands (hash_SlashCmdList): emptying it from addon code tainted every
+    -- slash command typed afterwards, and /reload (ReloadUI is protected on this client) stopped working, even from
+    -- Free UI's and Free Hub's secure "reload" buttons (03/12). The game looks a command up in SlashCmdList itself
+    -- when its cache does not know it, so a new alias is found anyway.
+    -- if hash_SlashCmdList then for k in pairs(hash_SlashCmdList) do hash_SlashCmdList[k] = nil end end
 end
 
 -- ------------------------------------------------------------ setup
