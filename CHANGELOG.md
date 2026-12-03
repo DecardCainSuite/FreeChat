@@ -15,6 +15,9 @@
 - **One tab per person** who whispers you (option).
 - **Key bindings**: next / previous tab, copy, search, back to the bottom, answer the last whisper.
 - Text: font, size and outline of the chat windows; the session bar becomes plain text in the tab row.
+- **Text drawn by Free Chat** (beta, off by default, Look tab): an aligned time column (click a time to copy its line), short channel names ([2. Trade] becomes [T] or [2]), space between lines, **side tabs** (Tabs: Side), and the lines printed by the addons you name hidden (e.g. Details, DBM). During raid encounters and other chat lockdowns the game's own text comes back by itself.
+- **Aliases**: short slash commands of your own (`fc = fchat`, `rl = reload`).
+- Chat bubble text size.
 
 ## Free Chat 0.3.0
 

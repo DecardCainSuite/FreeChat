@@ -397,3 +397,58 @@ do
     for _, e in ipairs(FreeChatDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
     io.write(string.format("0.4: %d passed, %d failed\n", pass - pass0, fail - fail0))
 end
+
+-- 0.6: text drawn by Free Chat
+do
+    local pass0, fail0 = pass, fail
+    local T = "|Hchannel:channel:2|h[2. Trade - City]|h |Hplayer:Cold Exe|h[Cold Exe]|h: WTS"
+    eq("short channel", ns.ShortChannels(T, "SHORT"), "|Hchannel:channel:2|h[T]|h |Hplayer:Cold Exe|h[Cold Exe]|h: WTS")
+    eq("number channel", ns.ShortChannels(T, "NUMBER"):sub(1, 26), "|Hchannel:channel:2|h[2]|h")
+    eq("none channel", ns.ShortChannels(T, "NONE"), T)
+    eq("unknown channel number", ns.ShortChannels("|Hchannel:channel:5|h[5. MyChan]|h", "SHORT"), "|Hchannel:channel:5|h[5]|h")
+    eq("guild short", ns.ShortChannels("|Hchannel:GUILD|h[Guild]|h x", "SHORT"), "|Hchannel:GUILD|h[G]|h x")
+    eq("player link kept", ns.ShortChannels("|Hplayer:Bob|h[Bob]|h", "SHORT"), "|Hplayer:Bob|h[Bob]|h")
+    eq("addon from stack", ns.AddonFromStack("[string \"@Interface/AddOns/FreeChat/Display.lua\"]\n[string \"@Interface/AddOns/Details/core.lua\"]:12"), "Details")
+    eq("blizzard ignored", ns.AddonFromStack("Interface/AddOns/Blizzard_ChatFrame/x.lua"), nil)
+    local set = ns.WordSet("Details, DBM ")
+    eq("hidden addon", ns.AddonHidden("DBM-Core", set), true)
+    eq("not hidden", ns.AddonHidden("Bagnon", set), false)
+    eq("time prefix", ns.TimePrefix(nil, 3, "%H:%M", true):find("addon:FreeChat:line:3", 1, true) ~= nil, true)
+    -- switch it on in the fake client
+    FreeChatDB.errors = {}
+    ChatFrame1.FontStringContainer = CreateFrame("Frame"); ChatFrame3.FontStringContainer = CreateFrame("Frame")
+    GetCVar = function() return "%H:%M " end
+    ns.P().display.on = true; ns.Changed()
+    eq("timestamps saved", ns.P().display.savedTs, "%H:%M ")
+    eq("game text held", ChatFrame1.FontStringContainer:GetAlpha(), 0)
+    local called = 0
+    for _, h in ipairs(HOOKED or {}) do
+        if h[1] == ChatFrame1 and h[2] == "AddMessage" then called = called + 1; pcall(h[3], ChatFrame1, "|Hchannel:channel:2|h[2. Trade]|h hi", 1, 1, 1) end
+    end
+    eq("display hooked", called >= 1, true)
+    ns.P().look.tabs = "SIDE"; ns.Changed(); RUN_UPDATES(0.25, 2)
+    LOCKDOWN = true; RUN_UPDATES(0.25, 1)
+    eq("lockdown gives the text back", ChatFrame1.FontStringContainer:GetAlpha(), 1)
+    LOCKDOWN = false; RUN_UPDATES(0.25, 1)
+    eq("after lockdown held again", ChatFrame1.FontStringContainer:GetAlpha(), 0)
+    ns.P().display.on = false; ns.Changed()
+    eq("off: text back", ChatFrame1.FontStringContainer:GetAlpha(), 1)
+    eq("off: timestamps back", ns.P().display.savedTs, nil)
+    eq("no runtime error 0.6", #(FreeChatDB.errors or {}), 0)
+    for _, e in ipairs(FreeChatDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
+    io.write(string.format("0.6: %d passed, %d failed\n", pass - pass0, fail - fail0))
+end
+do
+    local pass0, fail0 = pass, fail
+    local a = ns.ParseAliases("fc = fchat copy, /rl=/reload, bad")
+    eq("aliases parsed", #a, 2); eq("alias target", a[1][2], "/fchat copy"); eq("alias slash stripped", a[2][1], "rl")
+    local got
+    SLASH_TESTX1 = "/testx"; SlashCmdList.TESTX = function(m) got = m end
+    ns.P().aliases = "tx = testx hello"; ns.Changed()
+    SlashCmdList.FREECHATALIAS1("world")
+    eq("alias runs", got, "hello world")
+    ns.P().aliases = "c = cast Fireball"; ns.Changed(); PRINTED = {}
+    SlashCmdList.FREECHATALIAS1("")
+    eq("secure refused", (PRINTED[1] or ""):find("macro", 1, true) ~= nil, true)
+    io.write(string.format("aliases: %d passed, %d failed\n", pass - pass0, fail - fail0))
+end

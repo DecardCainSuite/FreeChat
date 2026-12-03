@@ -71,7 +71,8 @@ local function PillFor(cf)
         local line = pill:CreateTexture(nil, "BORDER"); line:SetHeight(1); line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT"); line:SetColorTexture(unpack(C.accent))
         pill.t = pill:CreateFontString(nil, "OVERLAY"); UI.SetFont(pill.t, 11); pill.t:SetPoint("CENTER"); pill.t:SetTextColor(unpack(C.accent))
         pill:SetScript("OnClick", function(self)
-            if self.cf and self.cf.ScrollToBottom then self.cf:ScrollToBottom() end
+            local view = self.cf and ((ns.DisplayFor and ns.DisplayFor(self.cf)) or self.cf)
+            if view and view.ScrollToBottom then view:ScrollToBottom() end
             ns.PillReset(self.cf)
         end)
         pill:Hide()
@@ -128,14 +129,69 @@ function FreeChat_Binding(what)
     elseif what == "SEARCH" then if ns.SearchFrame then ns.SearchFrame(ns.lastWindow or Current()) end
     elseif what == "BOTTOM" then
         local cf = ns.lastWindow or Current()
-        if cf and cf.ScrollToBottom then cf:ScrollToBottom() end
+        local view = cf and ((ns.DisplayFor and ns.DisplayFor(cf)) or cf)
+        if view and view.ScrollToBottom then view:ScrollToBottom() end
         ns.PillReset(cf)
     elseif what == "REPLY" then if ns.ReplyFirst then ns.ReplyFirst() end
     end
 end
 
+-- ------------------------------------------------------------ aliases: "/fc = /fchat", "/rl = /reload"
+-- An alias runs another slash command of the game or of an addon, with what you type after it. Secure commands
+-- (/cast, /target...) can only run from a macro or the edit box: they are refused here.
+-- "fc = fchat copy, rl = reload" -> { { "fc", "/fchat copy" }, { "rl", "/reload" } } (pure: tested)
+function ns.ParseAliases(s)
+    local out = {}
+    for part in (s or ""):gmatch("[^,]+") do
+        local a, b = part:match("^%s*/?([%w_]+)%s*=%s*/?(.-)%s*$")
+        if a and b and b ~= "" then out[#out + 1] = { a:lower(), "/" .. b } end
+    end
+    return out
+end
+local function FindSlash(cmd)
+    cmd = cmd:lower()
+    for key, fn in pairs(SlashCmdList) do
+        for i = 1, 9 do
+            local v = _G["SLASH_" .. key .. i]
+            if not v then break end
+            if type(v) == "string" and v:lower() == cmd then return fn end
+        end
+    end
+end
+local aliasCount = 0
+function ns.ApplyAliases()
+    for i, a in ipairs(ns.ParseAliases(ns.P().aliases)) do
+        local key = "FREECHATALIAS" .. i
+        _G["SLASH_" .. key .. "1"] = "/" .. a[1]
+        SlashCmdList[key] = function(msg)
+            local line = a[2] .. ((msg and msg ~= "") and (" " .. msg) or "")
+            local cmd, rest = line:match("^(/%S+)%s*(.-)$")
+            if IsSecureCmd and IsSecureCmd(cmd) then ns.Print(cmd .. " can only run from a macro.") return end
+            if cmd == "/reload" or cmd == "/rl" then ReloadUI() return end
+            local fn = FindSlash(cmd)
+            if fn then fn(rest or "") else ns.Print("unknown command " .. cmd .. ".") end
+        end
+        aliasCount = math.max(aliasCount, i)
+    end
+    -- the game caches slash commands: forget the cache so new aliases are found
+    if hash_SlashCmdList then for k in pairs(hash_SlashCmdList) do hash_SlashCmdList[k] = nil end end
+end
+
 -- ------------------------------------------------------------ setup
 ns.Module("comfort", function()
+    -- chat bubbles: text size of the game's bubble font (0 = the game's)
+    local function Bubbles()
+        local size = tonumber(ns.P().bubbleSize) or 0
+        if size > 0 and ChatBubbleFont and ChatBubbleFont.SetFont then
+            local ok, path, _, flags = pcall(ChatBubbleFont.GetFont, ChatBubbleFont)
+            if ok and path then pcall(ChatBubbleFont.SetFont, ChatBubbleFont, path, size, flags or "") end
+        end
+    end
+    Bubbles()
+    ns.OnSetting(Bubbles)
+    ns.Safe("aliases", ns.ApplyAliases)
+    ns.OnSetting(function() ns.Safe("aliases", ns.ApplyAliases) end)
+
     -- text: item icons in every player message and in loot lines; raid icons in public channels
     local itemEvents = {}
     for _, e in ipairs(ns.PLAYER_EVENTS) do itemEvents[#itemEvents + 1] = e end
@@ -172,8 +228,9 @@ ns.Module("comfort", function()
     -- pill and wheel on the permanent windows
     for _, cf in ipairs(ns.ChatFrames()) do
         hooksecurefunc(cf, "AddMessage", function(self)
-            if not ns.P().newPill or not self.AtBottom then return end
-            local ok, bottom = pcall(self.AtBottom, self)
+            local view = (ns.DisplayFor and ns.DisplayFor(self)) or self
+            if not ns.P().newPill or not view.AtBottom then return end
+            local ok, bottom = pcall(view.AtBottom, view)
             if ok and not bottom then pend[self] = (pend[self] or 0) + 1 end
         end)
         cf:HookScript("OnMouseWheel", function(self, delta)
@@ -202,7 +259,8 @@ ns.Module("comfort", function()
         for _, cf in ipairs(ns.ChatFrames()) do
             local n = pend[cf] or 0
             if n > 0 then
-                local ok, bottom = pcall(cf.AtBottom, cf)
+                local view = (ns.DisplayFor and ns.DisplayFor(cf)) or cf
+                local ok, bottom = pcall(view.AtBottom, view)
                 if ok and bottom then pend[cf] = 0
                 elseif cf:IsVisible() then show = cf end
             end

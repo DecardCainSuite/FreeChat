@@ -198,6 +198,10 @@ local function TabState(cf, st)
     else st.badge:Hide() end
     -- tab visibility: ALWAYS / HOVER (the game's own fading) / NEVER
     local mode = ns.WinGet(cf, "tabs")
+    if mode == "SIDE" then
+        -- side tabs are drawn by the display layer; without it, the game's tabs on mouse over
+        if ns.SideTabsOn and ns.SideTabsOn(cf) then mode = "NEVER" else mode = "HOVER" end
+    end
     if mode == "ALWAYS" then Hold(tab, (tab:IsShown() and 1) or nil)
     elseif mode == "NEVER" then Hold(tab, 0)
     else Hold(tab, nil) end

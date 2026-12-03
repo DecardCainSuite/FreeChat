@@ -107,7 +107,12 @@ local ACTION = {
     copy = function() if ns.CopyFrame then ns.CopyFrame(Host()) end end,
     search = function() if ns.SearchFrame then ns.SearchFrame(Host()) end end,
     settings = function() if ns.Toggle then ns.Toggle() end end,
-    bottom = function() local cf = Host(); if cf and cf.ScrollToBottom then cf:ScrollToBottom() end; if ns.PillReset then ns.PillReset(cf) end end,
+    bottom = function()
+        local cf = Host()
+        local view = cf and ((ns.DisplayFor and ns.DisplayFor(cf)) or cf)
+        if view and view.ScrollToBottom then view:ScrollToBottom() end
+        if ns.PillReset then ns.PillReset(cf) end
+    end,
     lock = function()
         if InCombatLockdown() then ns.Print("not during a fight.") return end
         local lock = not Locked()

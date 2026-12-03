@@ -85,6 +85,18 @@ ns.DEFAULTS = {
         free = nil,            -- { x, y, w } when pos = FREE
     },
 
+    -- text drawn by Free Chat (0.6, off by default): time column, short channel names, spacing, hidden addons
+    display = {
+        on = false,
+        timeColumn = true,     -- aligned time column (replaces the game's timestamps while on)
+        timeFormat = "%H:%M",
+        clickTime = true,      -- click the time to copy the line
+        channels = "SHORT",    -- NONE | NUMBER ([2]) | SHORT ([T], [G], [P]...)
+        spacing = 2,           -- pixels between lines
+        hideAddons = "",       -- lines printed by these addons are not shown (comma separated)
+        savedTs = nil,         -- the game's timestamp setting, put back when the display is switched off
+    },
+
     -- comfort (0.5)
     newPill = true,            -- "12 new" pill when you scrolled up
     wheelLines = 3,            -- lines per mouse wheel step (the game: 1)
@@ -95,4 +107,6 @@ ns.DEFAULTS = {
     inviteWords = "inv, invite, 1",
     sounds = { whisper = false, guild = false, officer = false, party = false, raid = false, instance = false },
     whisperTabs = false,       -- one tab per person who whispers you (the game's "new tab" mode)
+    bubbleSize = 0,            -- text size of chat bubbles (0 = the game's)
+    aliases = "",              -- "fc = fchat, rl = reload": short slash commands
 }

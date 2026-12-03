@@ -209,4 +209,6 @@ ns.Module("names", function()
         cf:HookScript("OnHyperlinkEnter", NameCard)
         cf:HookScript("OnHyperlinkLeave", Leave)
     end
+    ns.hyperEnter = ns.hyperEnter or {}; ns.hyperLeave = ns.hyperLeave or {}
+    table.insert(ns.hyperEnter, NameCard); table.insert(ns.hyperLeave, Leave)
 end)

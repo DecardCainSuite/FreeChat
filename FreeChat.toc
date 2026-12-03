@@ -39,5 +39,6 @@ Buttons.lua
 EditBox.lua
 Channels.lua
 Comfort.lua
+Display.lua
 Options.lua
 Minimap.lua

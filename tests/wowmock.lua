@@ -11,7 +11,7 @@ frameMT = {
         return nil
     end,
 }
-local scripts = setmetatable({}, { __mode = "k" })
+local scripts = {}          -- strong: in the game, frames are never collected
 frameMT._methods = {
     SetScript = function(self, name, fn) scripts[self] = scripts[self] or {}; scripts[self][name] = fn end,
     GetScript = function(self, name) return scripts[self] and scripts[self][name] end,

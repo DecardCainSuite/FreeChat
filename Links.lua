@@ -155,4 +155,7 @@ ns.Module("links", function()
         cf:HookScript("OnHyperlinkEnter", OnEnterLink)
         cf:HookScript("OnHyperlinkLeave", OnLeaveLink)
     end
+    -- also for the text Free Chat draws itself (Display.lua)
+    ns.hyperEnter = ns.hyperEnter or {}; ns.hyperLeave = ns.hyperLeave or {}
+    table.insert(ns.hyperEnter, OnEnterLink); table.insert(ns.hyperLeave, OnLeaveLink)
 end)
