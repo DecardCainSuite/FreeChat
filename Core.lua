@@ -194,13 +194,17 @@ SlashCmdList.FREECHAT = function(msg)
                     docked and " (docked)" or "", cf:GetLeft(), cf:GetBottom(), cf:GetWidth(), cf:GetHeight(), l, r, b, t))
             end
         end
+    elseif msg == "unlock" then if ns.EditMover then ns.EditMover(true) end
+        ns.Print("drag the orange box to place the edit box, then /fchat lock. Shift+drag a chat button to move the button bar (place: Anywhere).")
+    elseif msg == "lock" then if ns.EditMover then ns.EditMover(false) end
+    elseif msg == "search" then if ns.SearchFrame then ns.SearchFrame(ns.lastWindow or SELECTED_CHAT_FRAME or ChatFrame1) end
     elseif msg == "ledger reset" then if ns.LedgerReset then ns.LedgerReset() end
     elseif msg == "errors" then
         local e = db and db.errors or {}
         if #e == 0 then ns.Print("no error recorded.") return end
         for _, x in ipairs(e) do ns.Print(string.format("%s x%d %s: %s", x.time or "", x.count or 1, x.where, x.msg)) end
     elseif msg == "help" or msg == "?" then
-        ns.Print("/fchat = options · /fchat copy · /fchat mentions · /fchat rolls · /fchat setup (chat windows) · /fchat ledger reset · /fchat errors")
+        ns.Print("/fchat = options · /fchat copy · /fchat search · /fchat unlock (move the edit box) · /fchat mentions · /fchat rolls · /fchat setup (chat windows) · /fchat ledger reset · /fchat errors")
         ns.Print("/tt [text] = whisper your target · /tf [text] = whisper your focus")
     elseif ns.Toggle then ns.Toggle() end
 end

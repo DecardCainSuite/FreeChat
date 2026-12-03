@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="FREECHAT_NEXTTAB" header="FREECHAT" category="ADDONS">FreeChat_Binding("NEXT")</Binding>
+	<Binding name="FREECHAT_PREVTAB" category="ADDONS">FreeChat_Binding("PREV")</Binding>
+	<Binding name="FREECHAT_COPY" category="ADDONS">FreeChat_Binding("COPY")</Binding>
+	<Binding name="FREECHAT_SEARCH" category="ADDONS">FreeChat_Binding("SEARCH")</Binding>
+	<Binding name="FREECHAT_BOTTOM" category="ADDONS">FreeChat_Binding("BOTTOM")</Binding>
+	<Binding name="FREECHAT_REPLY" category="ADDONS">FreeChat_Binding("REPLY")</Binding>
+</Bindings>

@@ -36,6 +36,8 @@ local function RemoveGroup(cf, g) return Call(cf, "RemoveMessageGroup", "ChatFra
 local function AddChannel(cf, ch) return Call(cf, "AddChannel", "ChatFrame_AddChannel", "AddChannel", ch) end
 local function RemoveChannel(cf, ch) return Call(cf, "RemoveChannel", "ChatFrame_RemoveChannel", "RemoveChannel", ch) end
 
+ns.ChatAddGroup, ns.ChatRemoveGroup, ns.ChatAddChannel, ns.ChatRemoveChannel = AddGroup, RemoveGroup, AddChannel, RemoveChannel
+
 local function Save(cf)
     if FCF_SavePositionAndDimensions then pcall(FCF_SavePositionAndDimensions, cf)
     elseif FCF_StopDragging then pcall(FCF_StopDragging, cf) end
@@ -54,6 +56,8 @@ local function JoinedChannels()
     end
     return out
 end
+
+ns.JoinedChannels = JoinedChannels
 
 local function SetGroups(cf, groups)
     RemoveAllGroups(cf)

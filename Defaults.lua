@@ -46,4 +46,53 @@ ns.DEFAULTS = {
     -- windows
     windowLayout = "ASK",      -- ASK (the first time) | ALL (one window, tabs) | SPLIT (one window per kind)
     font = "ARIALN",
+
+    -- look (0.4): the general settings; each chat window may override them in windows[<window name>]
+    look = {
+        skin = true,           -- false = the game's own look (nothing below is applied)
+        bg = "VERRE",          -- BRAISE (graphite, fades out at rest) | VERRE (text only, glass on hover) | NONE
+        idle = 0,              -- background opacity at rest, in % (BRAISE presets 35)
+        hover = 50,            -- background opacity when the mouse is over the window or you type, in %
+        combatHide = true,     -- in a fight: text only
+        tabs = "HOVER",        -- ALWAYS | HOVER | NEVER
+        badges = true,         -- unread counts on tabs, in the colour of the last message
+        fontSize = 14,
+        outline = "NONE",      -- LibFreeMedia outline keys (NONE = shadow)
+        fade = 0,              -- seconds before old lines fade out; 0 = never
+        strip = true,          -- separate windows on one row share one background with thin separators
+        grips = "HOVER",       -- resize grips: HOVER | ALWAYS
+        timestamp = true,      -- clickable time column is for later (layer B); this only keeps the setting
+    },
+    windows = {},              -- [window name] = { bg, idle, hover, fade, tabs, buttons, editbox, fontSize, strip }
+
+    -- buttons (0.4)
+    buttons = {
+        order = { "friends", "channels", "voice", "emote", "copy", "search", "settings", "bottom", "lock", "rolls", "mentions" },
+        off = { voice = true, emote = true, lock = true, rolls = true, mentions = true },
+        pos = "LEFT_OUT",      -- LEFT_OUT | LEFT_IN | RIGHT_OUT | RIGHT_IN | TABS | BOTTOM | FREE
+        mode = "HOVER",        -- ALWAYS | HOVER | NEVER
+        free = nil,            -- { x, y } from the bottom-left of the screen when pos = FREE
+    },
+
+    -- edit box (0.4)
+    editbox = {
+        skin = true,
+        pos = "BELOW",         -- BELOW | ABOVE (over the tabs) | TOP (inside, under the tabs) | FREE | FOLLOW
+        label = true,          -- channel name at the left of the box
+        counter = true,        -- n / 255
+        color = "BOTH",        -- channel colour on: BOTH | BORDER | LABEL | NONE
+        height = 26,
+        free = nil,            -- { x, y, w } when pos = FREE
+    },
+
+    -- comfort (0.5)
+    newPill = true,            -- "12 new" pill when you scrolled up
+    wheelLines = 3,            -- lines per mouse wheel step (the game: 1)
+    wheelJumps = true,         -- Shift+wheel = top / bottom, Ctrl+wheel = one page
+    itemIcons = true,          -- small item icon before item links
+    raidIcons = true,          -- {star}, {skull}, {rt1}... become icons in every channel
+    inviteLinks = true,        -- [Invite] after a whisper that asks for one
+    inviteWords = "inv, invite, 1",
+    sounds = { whisper = false, guild = false, officer = false, party = false, raid = false, instance = false },
+    whisperTabs = false,       -- one tab per person who whispers you (the game's "new tab" mode)
 }

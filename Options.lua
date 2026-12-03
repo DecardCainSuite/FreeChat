@@ -1,5 +1,5 @@
 -- Free Chat - options window (LibFreeUI): free-standing (/fchat) or inside Free Hub.
--- Tabs: Chat, Gains, Mentions, Windows, Profiles.
+-- Tabs: Chat, Look, Buttons, Edit box, Windows, Channels, Extras, Gains, Mentions, Profiles.
 
 local ADDON, ns = ...
 local UI = LibStub("LibFreeUI-1.0")
@@ -7,8 +7,9 @@ local C = UI.C
 local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 
 local kit = UI:New({ name = "FreeChatOptions", title = "Free Chat", sub = "Chat", addon = ADDON,
-                     icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 900, h = 700 })
-kit.o.tabs = { { "chat", "Chat" }, { "gains", "Gains" }, { "mentions", "Mentions" }, { "windows", "Windows" }, { "profiles", "Profiles" } }
+                     icon = MEDIA .. "icon", circle = MEDIA .. "circle", shadow = MEDIA .. "shadow", w = 960, h = 720 })
+kit.o.tabs = { { "chat", "Chat" }, { "look", "Look" }, { "buttons", "Buttons" }, { "editbox", "Edit box" }, { "windows", "Windows" },
+               { "channels", "Channels" }, { "extras", "Extras" }, { "gains", "Gains" }, { "mentions", "Mentions" }, { "profiles", "Profiles" } }
 ns.kit = kit
 
 local function P() return ns.P() end
@@ -100,6 +101,131 @@ local function Build()
         watched:SetText("Watched now: " .. (#t > 0 and table.concat(t, ", ") or "nothing"))
     end)
 
+    -- ======================================================= look
+    local L = pages.look
+    local function LG(key) return function() return P().look[key] end end
+    local function LS(key) return function(v) P().look[key] = v; ns.Changed(); kit:Refresh() end end
+    kit:Caption(L, "Look", LX, 0)
+    kit:SwitchRow(L, "Free Chat look (off = the game's own)", LX, kit:Y(1), COLW, LG("skin"), LS("skin"))
+    kit:Label(L, "Background", LX, kit:Y(2) - 5)
+    kit:Segmented(L, { { "BRAISE", "Braise" }, { "VERRE", "Glass" }, { "NONE", "None" } }, LX + 120, kit:Y(2), COLW - 120, LG("bg"), function(v)
+        local look = P().look
+        look.bg = v
+        local pr = ns.LOOK_PRESET and ns.LOOK_PRESET[v]
+        if pr then look.idle, look.hover = pr.idle, pr.hover end
+        ns.Changed(); kit:Refresh()
+    end)
+    kit:SliderRow(L, "At rest (%)", LX, kit:Y(3), COLW, LG("idle"), function(v) P().look.idle = math.floor(v); ns.Changed() end, { lo = 0, hi = 100, step = 5, min = 0, max = 100 })
+    kit:SliderRow(L, "Mouse over / typing (%)", LX, kit:Y(4), COLW, LG("hover"), function(v) P().look.hover = math.floor(v); ns.Changed() end, { lo = 0, hi = 100, step = 5, min = 0, max = 100 })
+    kit:SwitchRow(L, "Text only during a fight", LX, kit:Y(5), COLW, LG("combatHide"), LS("combatHide"))
+    kit:Label(L, "Tabs", LX, kit:Y(6) - 5)
+    kit:Segmented(L, { { "ALWAYS", "Always" }, { "HOVER", "Mouse over" }, { "NEVER", "Never" } }, LX + 120, kit:Y(6), COLW - 120, LG("tabs"), LS("tabs"))
+    kit:SwitchRow(L, "Unread count on tabs", LX, kit:Y(7), COLW, LG("badges"), LS("badges"))
+    kit:SwitchRow(L, "One background for windows side by side", LX, kit:Y(8), COLW, LG("strip"), LS("strip"))
+    kit:Label(L, "Resize grips", LX, kit:Y(9) - 5)
+    kit:Segmented(L, { { "HOVER", "Mouse over" }, { "ALWAYS", "Always" } }, LX + 120, kit:Y(9), COLW - 120, LG("grips"), LS("grips"))
+    kit:Hint(L, "Braise: a graphite background that fades out at rest. Glass: text only, a light glass background when the mouse is over the window or you type. Each chat window can have its own settings (Windows tab).", LX, kit:Y(10) + 4, COLW)
+    kit:Caption(L, "Text", RX, 0)
+    kit:FontDropdown(L, "Font", RX, kit:Y(1), COLW, Get("font"), Set("font"))
+    kit:SliderRow(L, "Size", RX, kit:Y(2), COLW, LG("fontSize"), function(v) P().look.fontSize = math.floor(v); ns.Changed() end, { lo = 10, hi = 22, step = 1, min = 8, max = 30 })
+    kit:OutlineDropdown(L, "Outline", RX, kit:Y(3), COLW, LG("outline"), LS("outline"))
+    kit:Dropdown(L, "Old lines fade", RX, kit:Y(4), COLW, { { key = 0, label = "Never" }, { key = 30, label = "After 30 s" }, { key = 60, label = "After 1 min" },
+        { key = 120, label = "After 2 min" }, { key = 300, label = "After 5 min" } }, LG("fade"), LS("fade"))
+    kit:Hint(L, "The time column, spacing between messages, smooth scrolling and short channel names need Free Chat to draw the text itself: planned for a later version.", RX, kit:Y(5) + 4, COLW)
+
+    -- ======================================================= buttons
+    local B = pages.buttons
+    local function BC() return P().buttons end
+    local function Order()
+        local o = {}
+        for _, id in ipairs(ns.ButtonsShown({ order = BC().order })) do o[#o + 1] = id end
+        return o
+    end
+    kit:Caption(B, "Buttons (on / off, ^ = move up)", LX, 0)
+    local ROWS = #ns.BUTTON_ORDER
+    for i = 1, ROWS do
+        local y = -22 - (i - 1) * 32
+        local row = kit:SwitchRow(B, "", LX + 30, y, COLW - 30, function()
+            local id = Order()[i]; return id and not (BC().off and BC().off[id])
+        end, function(v)
+            local id = Order()[i]; if not id then return end
+            BC().off = BC().off or {}
+            BC().off[id] = not v          -- false, never nil: the defaults would switch it back
+            ns.Changed(); kit:Refresh()
+        end)
+        local up = kit:Button(B, "^", 24, false, function()
+            local o = Order()
+            if i > 1 then o[i], o[i - 1] = o[i - 1], o[i]; BC().order = o; ns.Changed(); kit:Refresh() end
+        end)
+        up:SetPoint("TOPLEFT", LX, y + 2); kit:Flow(up, "TOPLEFT", LX, y + 2)
+        kit:OnRefresh(function()
+            local id = Order()[i]
+            row.labelFS:SetText(id and ns.BUTTONS[id].label or "")
+            up:SetShown(i > 1)
+        end)
+    end
+    kit:Caption(B, "Place", RX, 0)
+    kit:Dropdown(B, "Bar", RX, kit:Y(1), COLW, { { key = "LEFT_OUT", label = "Left of the window" }, { key = "LEFT_IN", label = "Left, inside" },
+        { key = "RIGHT_OUT", label = "Right of the window" }, { key = "RIGHT_IN", label = "Right, inside" }, { key = "TABS", label = "In the tab row" },
+        { key = "BOTTOM", label = "Next to the edit box" }, { key = "FREE", label = "Anywhere (Shift+drag)" } },
+        function() return BC().pos end, function(v) BC().pos = v; ns.Changed(); kit:Refresh() end)
+    kit:Label(B, "Shown", RX, kit:Y(2) - 5)
+    kit:Segmented(B, { { "ALWAYS", "Always" }, { "HOVER", "Mouse over" }, { "NEVER", "Never" } }, RX + 120, kit:Y(2), COLW - 120,
+        function() return BC().mode end, function(v) BC().mode = v; ns.Changed(); kit:Refresh() end)
+    kit:Hint(B, "Mouse over: the bar shows when the mouse is over the chat and fades 2 s after it leaves. Anywhere: hold Shift and drag a button to move the bar. Right-click any button to open these options. The game's own chat buttons are hidden while the Free Chat look is on.", RX, kit:Y(3) + 4, COLW)
+
+    -- ======================================================= edit box
+    local E = pages.editbox
+    local function EG(key) return function() return P().editbox[key] end end
+    local function ES(key) return function(v) P().editbox[key] = v; ns.Changed(); kit:Refresh() end end
+    kit:Caption(E, "Edit box", LX, 0)
+    kit:SwitchRow(E, "Free Chat edit box", LX, kit:Y(1), COLW, EG("skin"), ES("skin"))
+    kit:Dropdown(E, "Place", LX, kit:Y(2), COLW, { { key = "BELOW", label = "Under the window" }, { key = "ABOVE", label = "Above the tabs" },
+        { key = "TOP", label = "Top, inside the window" }, { key = "FREE", label = "Anywhere" }, { key = "FOLLOW", label = "Under the window you point at" } },
+        EG("pos"), ES("pos"))
+    local bMove = kit:Button(E, "Move it", 120, false, function() ns.EditMover(true); P().editbox.pos = "FREE"; ns.Changed(); kit:Refresh() end)
+    bMove:SetPoint("TOPLEFT", LX + 120, kit:Y(3)); kit:Flow(bMove, "TOPLEFT", LX + 120, kit:Y(3))
+    local bDone = kit:Button(E, "Done", 80, true, function() ns.EditMover(false) end)
+    bDone:SetPoint("LEFT", bMove, "RIGHT", 8, 0)
+    kit:SliderRow(E, "Height", LX, kit:Y(4), COLW, EG("height"), function(v) P().editbox.height = math.floor(v); ns.Changed() end, { lo = 20, hi = 36, step = 1, min = 18, max = 40 })
+    kit:Hint(E, "Move it: drag the orange box where you want the edit box, drag its right edge to set the width, then Done (or /fchat unlock). The box keeps its place even during a fight; it is moved only when no raid encounter locks the chat.", LX, kit:Y(5) + 4, COLW)
+    kit:Caption(E, "Shows", RX, 0)
+    kit:SwitchRow(E, "Channel name at the left", RX, kit:Y(1), COLW, EG("label"), ES("label"))
+    kit:SwitchRow(E, "Letter counter (n / 255)", RX, kit:Y(2), COLW, EG("counter"), ES("counter"))
+    kit:Dropdown(E, "Channel colour", RX, kit:Y(3), COLW, { { key = "BOTH", label = "Border and name" }, { key = "BORDER", label = "Border" },
+        { key = "LABEL", label = "Name" }, { key = "NONE", label = "None" } }, EG("color"), ES("color"))
+
+    -- ======================================================= channels
+    ns.BuildChannelsPage(kit, pages.channels)
+
+    -- ======================================================= extras
+    local X = pages.extras
+    kit:Caption(X, "Reading", LX, 0)
+    kit:SwitchRow(X, "\"12 new\" when you scrolled up", LX, kit:Y(1), COLW, Get("newPill"), Set("newPill"))
+    kit:SliderRow(X, "Lines per wheel step", LX, kit:Y(2), COLW, Get("wheelLines"), function(v) P().wheelLines = math.floor(v) end, { lo = 1, hi = 10, step = 1, min = 1, max = 20 })
+    kit:SwitchRow(X, "Ctrl+wheel = one page", LX, kit:Y(3), COLW, Get("wheelJumps"), Set("wheelJumps"))
+    kit:SwitchRow(X, "Item icons before item links", LX, kit:Y(4), COLW, Get("itemIcons"), Set("itemIcons"))
+    kit:SwitchRow(X, "Raid icons ({skull}) in every channel", LX, kit:Y(5), COLW, Get("raidIcons"), Set("raidIcons"))
+    kit:SwitchRow(X, "One tab per person who whispers you", LX, kit:Y(6), COLW, Get("whisperTabs"), Set("whisperTabs"))
+    kit:Hint(X, "Key bindings (Options > Key Bindings > AddOns > Free Chat): next / previous tab, copy, search, back to the bottom, answer the last whisper.", LX, kit:Y(7) + 4, COLW)
+    kit:Caption(X, "Invites", RX, 0)
+    kit:SwitchRow(X, "[Invite] after a whisper asking for one", RX, kit:Y(1), COLW, Get("inviteLinks"), Set("inviteLinks"))
+    kit:Label(X, "Words", RX, kit:Y(2) - 5)
+    local iw = kit:InputBox(X, COLW - 120)
+    iw:SetPoint("TOPLEFT", RX + 120, kit:Y(2)); kit:Flow(iw, "TOPLEFT", RX + 120, kit:Y(2), COLW - 120)
+    iw:SetScript("OnEnterPressed", function(self) P().inviteWords = self:GetText() or ""; self:ClearFocus() end)
+    iw:SetScript("OnEditFocusLost", function(self) P().inviteWords = self:GetText() or "" end)
+    kit:OnRefresh(function() if not iw:HasFocus() then iw:SetText(P().inviteWords or "") end end)
+    kit:Caption(X, "Sounds", RX, kit:Y(4))
+    local function SG(k) return function() return P().sounds[k] end end
+    local function SS(k) return function(v) P().sounds[k] = v; kit:Refresh() end end
+    kit:SwitchRow(X, "Guild", RX, kit:Y(5), COLW, SG("guild"), SS("guild"))
+    kit:SwitchRow(X, "Officers", RX, kit:Y(6), COLW, SG("officer"), SS("officer"))
+    kit:SwitchRow(X, "Party", RX, kit:Y(7), COLW, SG("party"), SS("party"))
+    kit:SwitchRow(X, "Raid", RX, kit:Y(8), COLW, SG("raid"), SS("raid"))
+    kit:SwitchRow(X, "Instance", RX, kit:Y(9), COLW, SG("instance"), SS("instance"))
+    kit:SwitchRow(X, "Whispers (on top of the game's)", RX, kit:Y(10), COLW, SG("whisper"), SS("whisper"))
+
     -- ======================================================= windows
     local w = pages.windows
     kit:Caption(w, "Chat windows", LX, 0)
@@ -115,6 +241,57 @@ local function Build()
             or (type(l) == "string" and l:find("^FREEUI") and "Free UI layout") or "your own windows"))
     end)
     kit:Hint(w, "Separate windows are placed from your screen size: on wide screens Whispers sits next to Chat. Drag a tab to move its window. If the chat moves back after a reload, move it once in the game's Edit Mode and save the layout there.", LX, kit:Y(5), COLW)
+
+    -- each window: its own settings or the general ones (Look tab)
+    local sel
+    local function Wins()
+        local out = {}
+        for _, x in ipairs(ns.GridWindows and ns.GridWindows() or {}) do out[#out + 1] = { key = x.name, label = x.name } end
+        return out
+    end
+    local function Cur()
+        if not sel then local l = Wins(); sel = l[1] and l[1].key end
+        return sel
+    end
+    local function WG(key) return function()
+        local own = Cur() and P().windows[Cur()]
+        local v = own and own[key]
+        if v == nil then return "GENERAL" end
+        return v
+    end end
+    local function WS(key) return function(v)
+        if not Cur() then return end
+        if v == "GENERAL" then v = nil end
+        if key == "bg" and v and ns.LOOK_PRESET[v] then
+            ns.WinSet(Cur(), "idle", ns.LOOK_PRESET[v].idle); ns.WinSet(Cur(), "hover", ns.LOOK_PRESET[v].hover)
+        end
+        ns.WinSet(Cur(), key, v); ns.Changed(); kit:Refresh()
+    end end
+    local GEN = { key = "GENERAL", label = "As the Look tab" }
+    local function Opts(list) local out = { GEN } for _, x in ipairs(list) do out[#out + 1] = { key = x[1], label = x[2] } end return out end
+    local PCT = {}
+    for _, v in ipairs({ 0, 20, 35, 50, 70, 85, 100 }) do PCT[#PCT + 1] = { v, v .. " %" } end
+    kit:Caption(w, "This window", RX, 0)
+    kit:Dropdown(w, "Window", RX, kit:Y(1), COLW, Wins, Cur, function(v) sel = v; kit:Refresh() end)
+    kit:Dropdown(w, "Background", RX, kit:Y(2), COLW, Opts({ { "BRAISE", "Braise" }, { "VERRE", "Glass" }, { "NONE", "None" } }), WG("bg"), WS("bg"))
+    kit:Dropdown(w, "At rest", RX, kit:Y(3), COLW, Opts(PCT), WG("idle"), WS("idle"))
+    kit:Dropdown(w, "Mouse over", RX, kit:Y(4), COLW, Opts(PCT), WG("hover"), WS("hover"))
+    kit:Dropdown(w, "Old lines fade", RX, kit:Y(5), COLW, Opts({ { 0, "Never" }, { 30, "After 30 s" }, { 60, "After 1 min" }, { 120, "After 2 min" } }), WG("fade"), WS("fade"))
+    kit:Dropdown(w, "Tabs", RX, kit:Y(6), COLW, Opts({ { "ALWAYS", "Always" }, { "HOVER", "Mouse over" }, { "NEVER", "Never" } }), WG("tabs"), WS("tabs"))
+    kit:Dropdown(w, "Text size", RX, kit:Y(7), COLW, Opts({ { 12, "12" }, { 13, "13" }, { 14, "14" }, { 15, "15" }, { 16, "16" }, { 18, "18" } }), WG("fontSize"), WS("fontSize"))
+    kit:Dropdown(w, "Shared background", RX, kit:Y(8), COLW, Opts({ { true, "Yes" }, { false, "No" } }), WG("strip"), WS("strip"))
+    kit:Dropdown(w, "Unread count", RX, kit:Y(9), COLW, Opts({ { true, "Yes" }, { false, "No" } }), WG("badges"), WS("badges"))
+    local bGen = kit:Button(w, "All as the Look tab", 170, false, function()
+        if Cur() then P().windows[Cur()] = nil; ns.Changed(); kit:Refresh() end
+    end)
+    bGen:SetPoint("TOPLEFT", RX, kit:Y(10)); kit:Flow(bGen, "TOPLEFT", RX, kit:Y(10))
+    local bAllW = kit:Button(w, "Copy to every window", 170, false, function()
+        local own = Cur() and P().windows[Cur()]
+        if not own then return end
+        for _, x in ipairs(Wins()) do if x.key ~= Cur() then P().windows[x.key] = ns.Copy(own) end end
+        ns.Changed(); kit:Refresh()
+    end)
+    bAllW:SetPoint("LEFT", bGen, "RIGHT", 8, 0)
 
     -- ======================================================= profiles
     local pp = pages.profiles

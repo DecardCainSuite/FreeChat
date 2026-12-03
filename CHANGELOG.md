@@ -1,3 +1,21 @@
+## Free Chat 0.4.0 (not released yet)
+
+- **New look**: a background of your choice behind each chat window: Braise (graphite, fades out at rest), Glass (text only, a light glass when the mouse is over it or you type) or none. Text only during a fight (option). Separate windows on one row share one background with thin separators.
+- **Flat tabs** with an orange line under the selected one and an unread count in the colour of the last message. Tabs shown always, on mouse over or never.
+- **Each chat window can have its own settings** (Windows tab): background, opacity at rest and on mouse over, fading of old lines, tabs, text size, shared background, unread count. Or "As the Look tab".
+- **Chat buttons, one by one**: friends (with the number online), channels, voice, emotes, copy, search, settings, back to the bottom, lock, rolls, mentions. Each one on or off, in the order you choose. The bar goes left or right of the window (outside or inside), in the tab row, next to the edit box, or anywhere (Shift+drag). Shown always, on mouse over (fades 2 s after the mouse leaves) or never. The game's own chat buttons are hidden while the Free Chat look is on.
+- **Edit box**: flat, with the channel's colour on its border and its name at the left ("GUILD", "TO MEGAS MAGISOS"), a letter counter (n / 255), and five places: under the window, above the tabs, at the top inside the window, anywhere (`/fchat unlock`, with its own width), or under the window you point at.
+- **Channel grid** (Channels tab): every kind of message and every chat window on one grid; click to show or hide. Marks the kinds you would see twice or nowhere.
+- **Search** a chat window (button, `/fchat search` or a key binding): only the lines with your words, the words in orange.
+- **"12 new"** when you scrolled up: one click back to the newest line.
+- **Mouse wheel**: several lines per step (3 by default); Ctrl+wheel = one page.
+- **Item icons** before item links; **raid icons** ({skull}, {rt1}...) in public channels too.
+- **[Invite]** after a whisper that asks for one ("inv", your own words).
+- **Sounds** for guild, officer, party, raid and instance messages (off by default).
+- **One tab per person** who whispers you (option).
+- **Key bindings**: next / previous tab, copy, search, back to the bottom, answer the last whisper.
+- Text: font, size and outline of the chat windows; the session bar becomes plain text in the tab row.
+
 ## Free Chat 0.3.0
 
 - Profiles: a character whose realm the game never gives (seen on this server) keeps its own profile; the Free UI layout could land on a profile shared by such characters.

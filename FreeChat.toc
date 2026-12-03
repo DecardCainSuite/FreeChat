@@ -34,5 +34,10 @@ Names.lua
 Inbox.lua
 LFG.lua
 Windows.lua
+Skin.lua
+Buttons.lua
+EditBox.lua
+Channels.lua
+Comfort.lua
 Options.lua
 Minimap.lua

@@ -9,3 +9,4 @@ ignore:
   - CHANGELOG-history.md
   - curseforge
   - tests
+  - tools

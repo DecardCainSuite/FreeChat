@@ -274,3 +274,126 @@ do
     eq("freeui: signature 2", ns.P().windowLayout, "FREEUI:Guild:Whispers")
     io.write(string.format("freeui: %d passed, %d failed\n", pass - pass0, fail - fail0))
 end
+
+-- 0.4 look, buttons, edit box, channels ; 0.5 comfort
+do
+    local pass0, fail0 = pass, fail
+    -- settings per window
+    eq("resolve own", ns.Resolve({ bg = "VERRE" }, { bg = "BRAISE" }, "bg"), "BRAISE")
+    eq("resolve general", ns.Resolve({ bg = "VERRE" }, {}, "bg"), "VERRE")
+    eq("resolve false kept", ns.Resolve({ strip = true }, { strip = false }, "strip"), false)
+    eq("bg alpha hover", ns.BgAlpha("BRAISE", 35, 85, true, false, true), 0.85)
+    eq("bg alpha idle", ns.BgAlpha("BRAISE", 35, 85, false, false, true), 0.35)
+    eq("bg alpha combat", ns.BgAlpha("BRAISE", 35, 85, true, true, true), 0)
+    eq("bg alpha none", ns.BgAlpha("NONE", 35, 85, true, false, false), 0)
+    ns.WinSet("Guild", "bg", "BRAISE")
+    eq("winset stored", ns.P().windows.Guild.bg, "BRAISE")
+    -- strip groups: two windows side by side on one row, one far above
+    local g = ns.StripGroups({ { l = 400, r = 700, b = 10, t = 250 }, { l = 0, r = 390, b = 12, t = 250 }, { l = 0, r = 390, b = 400, t = 600 } })
+    eq("strip: one group", #g, 1)
+    eq("strip: two in it", g[1] and #g[1], 2)
+    eq("strip: sorted", g[1] and g[1][1].l, 0)
+    -- buttons
+    local cfg = ns.P().buttons
+    local shown = ns.ButtonsShown(cfg)
+    eq("buttons shown by default", table.concat(shown, ","), "friends,channels,copy,search,settings,bottom")
+    eq("buttons new id appended", table.concat(ns.ButtonsShown({ order = { "copy" }, off = {} }), ","):sub(1, 13), "copy,friends,")
+    local a, r, x, y, v = ns.ButtonsAnchor("TABS")
+    eq("anchor tabs horizontal", v, false)
+    a, r, x, y, v = ns.ButtonsAnchor("LEFT_OUT")
+    eq("anchor left out", a .. ">" .. r, "TOPRIGHT>TOPLEFT")
+    -- edit box
+    eq("label say", ns.EditLabel("SAY"), "Say")
+    eq("label whisper", ns.EditLabel("WHISPER", "Megas Magisos-Realm"), "To Megas Magisos")
+    eq("label raid warning", ns.EditLabel("RAID_WARNING"), "Raid warning")
+    local c1, near = ns.EditCounter(string.rep("a", 240))
+    eq("counter", c1, "240 / 255"); eq("counter near", near, true)
+    eq("anchors above", ns.EditAnchors("ABOVE", nil, 0)[1][1], "BOTTOMLEFT")
+    eq("anchors free", ns.EditAnchors("FREE", { 100, 200, 300 }, 0)[2][4], 400)
+    eq("anchors reserve", ns.EditAnchors("BELOW", nil, 50)[2][4], -46)
+    -- channels
+    local rows = ns.ChannelRows({ "General", "Trade" })
+    local found
+    for _, rr in ipairs(rows) do if rr[1] == "CH:Trade" then found = rr end end
+    eq("channel row inserted", found and found[4], "Trade")
+    local map, warn = ns.ChannelMap({ { "SAY", "Say", { "SAY" } }, { "LOOT", "Loot", { "LOOT" } }, { "GUILD", "Guild", { "GUILD" } } },
+        { { g = { SAY = true, GUILD = true } }, { g = { GUILD = true } } },
+        function(w, row) return w.g[row[3][1]] or false end)
+    eq("channel map say", #map.SAY, 1)
+    eq("channel nowhere", warn.LOOT, "nowhere")
+    eq("channel twice", warn.GUILD, "twice")
+    -- comfort
+    eq("raid icon", ns.RaidIcons("pull {skull} now"), "pull |TInterface\\TargetingFrame\\UI-RaidTargetingIcon_8:0|t now")
+    eq("raid rt", ns.RaidIcons("{RT1}"), "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:0|t")
+    eq("raid unknown kept", ns.RaidIcons("{hello}"), "{hello}")
+    eq("item icon", ns.ItemIcons("x |cff1eff00|Hitem:2589|h[Linen]|h|r", function(id) return id == 2589 and 132889 or nil end),
+        "x |cff1eff00|T132889:0|t|Hitem:2589|h[Linen]|h|r")
+    eq("asks invite", ns.AsksInvite("inv pls", "inv, invite, 1"), true)
+    eq("asks invite 1", ns.AsksInvite(" 1 ", "inv, invite, 1"), true)
+    eq("no invite inside word", ns.AsksInvite("investing", "inv, invite"), false)
+    eq("no invite number in text", ns.AsksInvite("I have 1 sword", "1"), false)
+    local found2, n2 = ns.SearchLines({ "Megas: hello there", "Cold: bye", "megas again" }, "MEGAS")
+    eq("search count", n2, 2)
+    eq("search highlight", found2[1], "|cffff8a3dMegas|r: hello there")
+    eq("pill text", ns.PillText(12):sub(1, 6), "12 new")
+    -- filters: invite link, raid icons in channels
+    local _, wm = FILTER("CHAT_MSG_WHISPER", "inv please", "Megas Magisos")
+    eq("invite link added", wm and wm:find("addon:FreeChat:invite:Megas Magisos", 1, true) ~= nil, true)
+    local _, cm = FILTER("CHAT_MSG_CHANNEL", "LFM {skull} DM", "Holy Bea")
+    eq("raid icon in channel", cm and cm:find("RaidTargetingIcon_8", 1, true) ~= nil, true)
+    local _, sm = FILTER("CHAT_MSG_WHISPER", SECRET, "Megas Magisos")
+    eq("secret whisper untouched", sm, SECRET)
+    -- the drivers run without error, look on and off, every button place, every edit box place
+    FreeChatDB.errors = {}
+    -- a visible window with a tab and an edit box being typed in, mouse over it
+    ChatFrame1:Show(); ChatFrame3:Show(); ChatFrame3.isDocked = false
+    for i = 1, 3 do
+        local tab = CreateFrame("Button", "ChatFrame" .. i .. "Tab"); tab:Show()
+        local tx = setmetatable({ _type = "Texture" }, getmetatable(tab))
+        tab._regions = { tx }
+        tab.Text = tab:CreateFontString()
+    end
+    ChatFrame1EditBox:Show(); ChatFrame1EditBox._attr = { chatType = "GUILD" }; ChatFrame1EditBox._text = "hello"
+    ChatTypeInfo = { GUILD = { r = 0.25, g = 1, b = 0.25 }, SAY = { r = 1, g = 1, b = 1 } }
+    MOUSEOVER = true; SCROLLED = true
+    ChatFrame1:AddMessage("x")
+    ns.ApplySkin(); ns.ApplyEditBox(); ns.ApplyButtons()
+    RUN_UPDATES(0.25, 3)
+    for _, pos in ipairs({ "LEFT_OUT", "LEFT_IN", "RIGHT_OUT", "RIGHT_IN", "TABS", "BOTTOM", "FREE" }) do
+        ns.P().buttons.pos = pos; ns.Changed(); RUN_UPDATES(0.25, 2)
+    end
+    for _, mode in ipairs({ "ALWAYS", "HOVER", "NEVER" }) do ns.P().buttons.mode = mode; ns.Changed(); RUN_UPDATES(0.25, 2) end
+    for _, pos in ipairs({ "BELOW", "ABOVE", "TOP", "FREE", "FOLLOW" }) do
+        ns.P().editbox.pos = pos; ns.Changed(); RUN_UPDATES(0.25, 2)
+    end
+    ns.P().editbox.free = { 100, 300, 500 }; ns.Changed(); RUN_UPDATES(0.25, 1)
+    for _, bg in ipairs({ "BRAISE", "VERRE", "NONE" }) do ns.P().look.bg = bg; ns.Changed(); RUN_UPDATES(0.25, 2) end
+    ns.P().look.skin = false; ns.Changed(); RUN_UPDATES(0.25, 2)
+    ns.P().look.skin = true; ns.Changed(); RUN_UPDATES(0.25, 2)
+    ns.EditMover(true); ns.EditMover(false)
+    ns.CopyFrame(ChatFrame1); ns.SearchFrame(ChatFrame1)
+    FreeChat_Binding("NEXT"); FreeChat_Binding("BOTTOM"); FreeChat_Binding("COPY")
+    -- options window with the new pages
+    local refs = {}
+    local fk = { W = 900, PAD = 18, LX = 18, Hint = function() end, OnRefresh = function(_, fn) refs[#refs + 1] = fn end,
+                 Refresh = function() for _, fn in ipairs(refs) do fn() end end,
+                 Text = function() return CreateFrame("Frame"):CreateFontString() end }
+    GetChatWindowMessages = function(i) if i == 1 then return "SAY", "GUILD" end return "GUILD" end
+    GetChatWindowChannels = function(i) if i == 1 then return "Trade", 2 end end
+    WINNAMES = { "Chat", "Combat", "Guild" }
+    ns.BuildChannelsPage(fk, CreateFrame("Frame"))
+    fk:Refresh()
+    local added
+    ns.ChatAddGroup = function(cf, grp) added = grp end
+    ns.ChannelToggle({ index = 3, name = "Guild", cf = ChatFrame3 }, { "SAY", "Say", { "SAY" } })
+    eq("channel toggle adds", added, "SAY")
+    MOUSEOVER = false; RUN_UPDATES(0.25, 2)
+    -- the options window builds with its new pages and refreshes
+    local okOpt, errOpt = pcall(ns.Toggle)
+    eq("options build", okOpt, true)
+    if not okOpt then io.write("  options: " .. tostring(errOpt) .. "\n") end
+    if ns.kit and ns.kit.frame then ns.kit.frame:Show(); local okR, errR = pcall(ns.kit.Refresh, ns.kit); eq("options refresh", okR, true); if not okR then io.write("  refresh: " .. tostring(errR) .. "\n") end end
+    eq("no runtime error 0.4", #(FreeChatDB.errors or {}), 0)
+    for _, e in ipairs(FreeChatDB.errors or {}) do io.write("  error: " .. e.where .. ": " .. e.msg .. "\n") end
+    io.write(string.format("0.4: %d passed, %d failed\n", pass - pass0, fail - fail0))
+end

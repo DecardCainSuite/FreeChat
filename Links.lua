@@ -103,6 +103,12 @@ end
 local function OnAddonLink(link)
     local url = type(link) == "string" and link:match("^addon:FreeChat:url:(.+)$")
     if url then ns.ShowCopy(url, "Web address"); return true end
+    local who = type(link) == "string" and link:match("^addon:FreeChat:invite:(.+)$")
+    if who then
+        local invite = (C_PartyInfo and C_PartyInfo.InviteUnit) or InviteUnit
+        if invite then pcall(invite, who) end
+        return true
+    end
 end
 
 local function OnAnyLink(link, text, button)

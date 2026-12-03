@@ -34,6 +34,19 @@ frameMT._methods = {
     GetName = function(self) return self._name end,
     GetFrameLevel = function() return 1 end,
     GetFrameStrata = function() return "MEDIUM" end,
+    IsVisible = function(self) return self._shown end,
+    IsMouseOver = function() return MOUSEOVER or false end,
+    GetTop = function() return 220 end, GetRight = function() return 420 end,
+    GetAlpha = function(self) return self._alpha or 1 end,
+    SetAlpha = function(self, a) self._alpha = a end,
+    GetRegions = function(self) return unpack(self._regions or {}) end,
+    IsObjectType = function(self, t) return self._type == t end,
+    GetAttribute = function(self, k) return self._attr and self._attr[k] end,
+    AtBottom = function(self) return not SCROLLED end,
+    GetThumbTexture = function(self) self._thumb = self._thumb or setmetatable({}, frameMT); return self._thumb end,
+    GetStringHeight = function() return 12 end,
+    GetFont = function() return "Fonts\\ARIALN.TTF", 12, "" end,
+    GetChildren = function() return end,
 }
 function CreateFrame(kind, name, parent)
     local f = setmetatable({ _name = name }, frameMT)
@@ -135,3 +148,15 @@ securecallfunction = function(f, ...) return f(...) end
 Minimap = CreateFrame("Frame", "Minimap")
 GetCursorPosition = function() return 0, 0 end
 SlashCmdList = {}
+
+-- run every OnUpdate script once (drivers of the look, buttons, edit box...)
+function RUN_UPDATES(el, times)
+    for _ = 1, (times or 1) do
+        for f, s in pairs(scripts) do
+            if s.OnUpdate then
+                local ok, err = pcall(s.OnUpdate, f, el or 0.25)
+                if not ok then io.write("UPDATE ERROR: " .. tostring(err) .. "\n") end
+            end
+        end
+    end
+end

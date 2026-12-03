@@ -209,6 +209,7 @@ local function BuildBar()
     local bg = bar:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.07, 0.074, 0.085, 0.75)
     local line = bar:CreateTexture(nil, "BORDER"); line:SetHeight(1); line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT")
     line:SetColorTexture(C.accent[1], C.accent[2], C.accent[3], 0.5)
+    bar.bg, bar.line = bg, line
     text = bar:CreateFontString(nil, "OVERLAY")
     UI.SetFont(text, 11)
     text:SetPoint("LEFT", 6, 0); text:SetPoint("RIGHT", -6, 0); text:SetJustifyH("LEFT"); text:SetWordWrap(false)
@@ -233,7 +234,9 @@ local function BuildBar()
         -- was: on top of the window, over its first chat lines
         -- if cf then self:SetPoint("TOPLEFT", cf, "TOPLEFT", 0, 0); self:SetPoint("TOPRIGHT", cf, "TOPRIGHT", 0, 0) end
         if cf and cf:GetLeft() then
-            local x, y, w = ns.LedgerSpot(cf:GetLeft(), cf:GetWidth(), TabsRight(cf))
+            -- the Free Chat buttons may sit at the right end of the tab row
+            local reserve = ns.ButtonsReserve and ns.ButtonsReserve(cf, "TABS") or 0
+            local x, y, w = ns.LedgerSpot(cf:GetLeft(), cf:GetWidth() - reserve, TabsRight(cf))
             local key = string.format("%d:%d:%d", x, y, w)
             if cf ~= self.cf or key ~= self.spot then
                 self.cf, self.spot = cf, key
@@ -248,6 +251,13 @@ local function BuildBar()
         self:SetAlpha((cf and cf:IsVisible()) and 1 or 0)
         self:EnableMouse(cf and cf:IsVisible() and true or false)
     end)
+end
+
+-- with the Free Chat look the bar is plain text in the tab row (no box of its own); right-aligned
+function ns.LedgerFlat(flat)
+    if not bar then return end
+    bar.bg:SetShown(not flat); bar.line:SetShown(not flat)
+    text:SetJustifyH(flat and "RIGHT" or "LEFT")
 end
 
 function ns.LedgerUpdate()

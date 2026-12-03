@@ -59,6 +59,11 @@ local function Layout()
     bar:SetWidth(math.max(1, x)); bar:Show()
 end
 ns.ReplyLayout = Layout
+-- key binding: answer the last person on the reply bar
+function ns.ReplyFirst()
+    local p = people[1]
+    if p then Open(p.name) end
+end
 
 local function Build()
     bar = CreateFrame("Frame", "FreeChatReplyBar", UIParent)

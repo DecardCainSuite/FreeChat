@@ -53,8 +53,27 @@ local function BuildWindow()
     local x = close:CreateFontString(nil, "OVERLAY"); UI.SetFont(x, 16); x:SetPoint("CENTER"); x:SetText("×"); x:SetTextColor(unpack(C.dim))
     close:SetScript("OnClick", function() win:Hide() end)
 
+    -- search (0.5): only the lines that contain the words, the words in orange
+    local q = CreateFrame("EditBox", nil, win)
+    q:SetSize(240, 22); q:SetPoint("TOPLEFT", 14, -36); q:SetAutoFocus(false)
+    UI.SetFont(q, 12); q:SetTextColor(unpack(C.text)); q:SetTextInsets(22, 6, 0, 0)
+    local qbg = q:CreateTexture(nil, "BACKGROUND"); qbg:SetAllPoints(); qbg:SetColorTexture(unpack(C.control))
+    local qline = q:CreateTexture(nil, "BORDER"); qline:SetHeight(1); qline:SetPoint("BOTTOMLEFT"); qline:SetPoint("BOTTOMRIGHT"); qline:SetColorTexture(unpack(C.accent))
+    local qi = q:CreateTexture(nil, "ARTWORK"); qi:SetSize(12, 12); qi:SetPoint("LEFT", 6, 0)
+    qi:SetTexture("Interface\\AddOns\\" .. ADDON .. "\\Media\\Buttons\\search"); qi:SetVertexColor(unpack(C.dim))
+    local qh = q:CreateFontString(nil, "OVERLAY"); UI.SetFont(qh, 12); qh:SetPoint("LEFT", 22, 0); qh:SetTextColor(unpack(C.muted)); qh:SetText("Search")
+    q:SetScript("OnEscapePressed", function(self) if self:GetText() ~= "" then self:SetText("") else win:Hide() end end)
+    q:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    q:SetScript("OnTextChanged", function(self)
+        qh:SetShown(self:GetText() == "")
+        if win.Render then win.Render() end
+    end)
+    win.q = q
+    win.count = win:CreateFontString(nil, "OVERLAY"); UI.SetFont(win.count, 11)
+    win.count:SetPoint("LEFT", q, "RIGHT", 10, 0); win.count:SetTextColor(unpack(C.muted))
+
     local sf = CreateFrame("ScrollFrame", nil, win)
-    sf:SetPoint("TOPLEFT", 12, -36); sf:SetPoint("BOTTOMRIGHT", -16, 14)
+    sf:SetPoint("TOPLEFT", 12, -66); sf:SetPoint("BOTTOMRIGHT", -16, 14)
     local sbg = win:CreateTexture(nil, "BACKGROUND", nil, 1); sbg:SetPoint("TOPLEFT", sf, -4, 4); sbg:SetPoint("BOTTOMRIGHT", sf, 4, -4)
     sbg:SetColorTexture(unpack(C.panel))
     local eb = CreateFrame("EditBox", nil, sf)
@@ -78,20 +97,53 @@ local function BuildWindow()
     grip:SetScript("OnMouseUp", function() win:StopMovingOrSizing() end)
 end
 
-function ns.CopyFrame(cf)
+-- lines that contain every word of the query, with the words in orange (pure: tested)
+function ns.SearchLines(lines, query)
+    if type(query) ~= "string" or query:match("^%s*$") then return lines, #lines end
+    local words = {}
+    for w in query:lower():gmatch("%S+") do words[#words + 1] = w end
+    local out = {}
+    for _, line in ipairs(lines) do
+        local low = line:lower()
+        local all = true
+        for _, w in ipairs(words) do if not low:find(w, 1, true) then all = false; break end end
+        if all then
+            local hl = line
+            for _, w in ipairs(words) do
+                local pat = w:gsub("%p", "%%%0")
+                -- case-insensitive: build a pattern of [aA] classes
+                pat = pat:gsub("%a", function(c) return "[" .. c:lower() .. c:upper() .. "]" end)
+                hl = hl:gsub("(" .. pat .. ")", "|cffff8a3d%1|r")
+            end
+            out[#out + 1] = hl
+        end
+    end
+    return out, #out
+end
+
+function ns.CopyFrame(cf, search)
     if not win then BuildWindow() end
     local lines = ns.ReadLines(cf)
     local name = cf and GetChatWindowInfo and GetChatWindowInfo(cf:GetID()) or "Chat"
-    win.title:SetText("Copy · " .. tostring(name) .. "  (" .. #lines .. " lines)")
-    local text = table.concat(lines, "\n")
-    win.eb.value = text
-    win.eb:SetText(text)
+    win.title:SetText((search and "Search · " or "Copy · ") .. tostring(name) .. "  (" .. #lines .. " lines)")
+    win.lines = lines
+    win.Render = function()
+        local q = win.q:GetText()
+        local shown, n = ns.SearchLines(win.lines or {}, q)
+        local text = table.concat(shown, "\n")
+        win.eb.value = text
+        win.eb:SetText(text)
+        win.count:SetText((q and q ~= "") and (n .. " found") or "")
+    end
+    if not search then win.q:SetText("") end
+    win.Render()
     win:Show()
     C_Timer.After(0, function()
         win.sf:SetVerticalScroll(math.max(0, win.eb:GetHeight() - win.sf:GetHeight()))
-        win.eb:SetFocus()
+        if search then win.q:SetFocus() else win.eb:SetFocus() end
     end)
 end
+function ns.SearchFrame(cf) ns.CopyFrame(cf, true) end
 function ns.CopyActive() ns.CopyFrame(Selected()) end
 
 -- ------------------------------------------------------------ corner button
@@ -121,6 +173,9 @@ ns.Module("copy", function()
             self.cf = over
             self:ClearAllPoints(); self:SetPoint("TOPRIGHT", over, "TOPRIGHT", 0, -18)
         end
+        -- the Free Chat look has its own Copy button: the corner "C" is only for the game's look
+        local P = ns.P()
+        if P.look and P.look.skin and P.buttons.mode ~= "NEVER" and not (P.buttons.off and P.buttons.off.copy) then over = nil end
         self:SetAlpha(over and 1 or 0)
         self:EnableMouse(over and true or false)
     end)
