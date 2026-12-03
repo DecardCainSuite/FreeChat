@@ -3,7 +3,7 @@
 --   SPLIT : Chat and Combat stay where they are; Guild, Whispers and Gains get their own window, placed from the
 --           screen size (wide screens put Whispers next to Chat instead of above it)
 --
--- Built only out of combat, by CALLING the game's own chat window functions (as reference UI's installer does): reset to
+-- Built only out of combat, by CALLING the game's own chat window functions (as UI installers do): reset to
 -- the game's defaults, open new windows, set their message groups and channels, save. No FCF function is hooked.
 -- Chat window 1 is left where the game's Edit Mode keeps it.
 
@@ -94,9 +94,8 @@ local function Place(cf, spec)
     Save(cf)
 end
 
-function ns.BuildWindows(mode)
-    if InCombatLockdown() then ns.Print("chat windows will be set up after this fight."); ns.pendingLayout = mode; return end
-    if not (FCF_ResetChatWindows and FCF_OpenNewWindow and FCF_SetWindowName) then ns.Print("this client lacks the chat window functions.") return end
+-- reset the chat to the game's defaults and open Chat (window 1), Guild, Gains and Whispers with their messages
+local function CreateWindows()
     pcall(SetCVar, "whisperMode", "inline")           -- whispers go to the Whispers tab, not a new window per person
     pcall(FCF_ResetChatWindows)
     local cf1 = ChatFrame1
@@ -123,6 +122,13 @@ function ns.BuildWindows(mode)
             AddChannel(cf1, ch.name)
         end
     end
+    return frames, cf1
+end
+
+function ns.BuildWindows(mode)
+    if InCombatLockdown() then ns.Print("chat windows will be set up after this fight."); ns.pendingLayout = mode; return end
+    if not (FCF_ResetChatWindows and FCF_OpenNewWindow and FCF_SetWindowName) then ns.Print("this client lacks the chat window functions.") return end
+    local frames, cf1 = CreateWindows()
     if mode == "SPLIT" then
         local chat = { cf1:GetLeft() or 20, cf1:GetBottom() or 40, cf1:GetWidth() or 430, cf1:GetHeight() or 180 }
         local L = ns.SplitLayout(UIParent:GetWidth(), UIParent:GetHeight(), chat)
@@ -148,6 +154,76 @@ function ns.BuildWindows(mode)
     ns.Print(mode == "SPLIT" and "chat set up: Chat and Combat, plus separate Guild, Whispers and Gains windows (drag their tabs to move them)."
         or "chat set up: one window with Chat, Combat, Guild, Gains and Whispers tabs.")
     ns.Print("if the chat window moves back after a reload, open Edit Mode, move it a little and save the layout there.")
+end
+
+-- ------------------------------------------------------------ Free UI layout
+-- Keys CHAT:main (window 1), CHAT:guild, CHAT:whisper, CHAT:gains: { point, x, y, w, h } in UIParent units (pixel
+-- perfect). A kind without a key stays a tab of window 1. The windows are rebuilt only when the arrangement changes
+-- (tabs / 1, 2 or 3 windows side by side); otherwise they are only moved. Window 1 is put back after the game's
+-- Edit Mode applies its layout (event only, no Edit Mode code called).
+local FREEUI_KEYS = { Guild = "CHAT:guild", Whispers = "CHAT:whisper", Gains = "CHAT:gains" }
+
+local function PlaceMain(cf, e)
+    cf:ClearAllPoints()
+    cf:SetPoint(e.point, UIParent, e.point, e.x, e.y)
+    cf:SetSize(e.w, e.h)
+    Save(cf)
+end
+
+local function FindWindow(name)
+    for i = 1, (NUM_CHAT_WINDOWS or 10) do
+        if GetChatWindowInfo(i) == name then return _G["ChatFrame" .. i] end
+    end
+end
+
+function ns.ApplyFreeLayout(layout)
+    if InCombatLockdown() then ns.pendingFreeLayout = layout; return end
+    local main = layout["CHAT:main"]
+    if not main then return end
+    local sig = "FREEUI"
+    for _, name in ipairs({ "Guild", "Whispers", "Gains" }) do
+        if layout[FREEUI_KEYS[name]] then sig = sig .. ":" .. name end
+    end
+    local p = ns.P()
+    local frames
+    if p.windowLayout ~= sig or not (FindWindow("Guild") and FindWindow("Whispers") and FindWindow("Gains")) then
+        if not (FCF_ResetChatWindows and FCF_OpenNewWindow and FCF_SetWindowName) then ns.Print("this client lacks the chat window functions.") return end
+        frames = CreateWindows()
+    else
+        frames = { Chat = ChatFrame1 }
+        for name in pairs(FREEUI_KEYS) do frames[name] = FindWindow(name) end
+    end
+    p.windowLayout = sig
+    p.freeLayout = { point = main.point, x = main.x, y = main.y, w = main.w, h = main.h }
+    local function place()
+        if InCombatLockdown() then return end
+        PlaceMain(ChatFrame1, p.freeLayout)
+        for name, key in pairs(FREEUI_KEYS) do
+            local cf, e = frames[name], layout[key]
+            if cf and e then
+                if FCF_UnDockFrame then pcall(FCF_UnDockFrame, cf) end
+                Place(cf, { e.point, e.x, e.y, e.w, e.h })
+            end
+        end
+    end
+    place()
+    -- the game docks / restores new windows a moment later: place them again once it is done
+    C_Timer.After(0.2, place)
+    C_Timer.After(1, place)
+    if FCFDock_SelectWindow and GENERAL_CHAT_DOCK then pcall(FCFDock_SelectWindow, GENERAL_CHAT_DOCK, ChatFrame1) end
+end
+
+-- window 1 back in its Free UI place after Edit Mode or a loading screen
+local function MainBack()
+    local p = ns.P()
+    local e = p.freeLayout
+    if not e or type(p.windowLayout) ~= "string" or not p.windowLayout:find("^FREEUI") or InCombatLockdown() then return end
+    C_Timer.After(0.5, function() if not InCombatLockdown() then PlaceMain(ChatFrame1, e) end end)
+end
+
+local LFL = LibStub("LibFreeLayout-1.0", true)
+if LFL and LFL.RegisterApplier then
+    LFL:RegisterApplier(ADDON, function(layout) ns.ApplyFreeLayout(layout) end)
 end
 
 -- ------------------------------------------------------------ the question
@@ -189,7 +265,10 @@ end
 ns.Module("windows", function()
     ns.On("PLAYER_REGEN_ENABLED", function()
         if ns.pendingLayout then local m = ns.pendingLayout; ns.pendingLayout = nil; ns.BuildWindows(m) end
+        if ns.pendingFreeLayout then local l = ns.pendingFreeLayout; ns.pendingFreeLayout = nil; ns.ApplyFreeLayout(l) end
     end)
+    ns.On("EDIT_MODE_LAYOUTS_UPDATED", MainBack)
+    ns.On("PLAYER_ENTERING_WORLD", MainBack)
     C_Timer.After(6, function() if not InCombatLockdown() then ns.AskLayout(false) end end)
 end)
 

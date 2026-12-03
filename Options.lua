@@ -111,7 +111,8 @@ local function Build()
     local state = kit:Text(w, 12, C.dim); state:SetPoint("TOPLEFT", LX, kit:Y(4) - 4)
     kit:OnRefresh(function()
         local l = P().windowLayout
-        state:SetText("Current: " .. ((l == "ALL" and "one window") or (l == "SPLIT" and "separate windows") or "your own windows"))
+        state:SetText("Current: " .. ((l == "ALL" and "one window") or (l == "SPLIT" and "separate windows")
+            or (type(l) == "string" and l:find("^FREEUI") and "Free UI layout") or "your own windows"))
     end)
     kit:Hint(w, "Separate windows are placed from your screen size: on wide screens Whispers sits next to Chat. Drag a tab to move its window. If the chat moves back after a reload, move it once in the game's Edit Mode and save the layout there.", LX, kit:Y(5), COLW)
 

@@ -237,3 +237,30 @@ eq("no empty-realm key written", st2.profileKeys["Decard - "], nil)
 GetRealmName = function() return "CAMWOW EU4 Realm 2 PvP" end
 eq("realm known: same profile", m2:Data().b, 2)
 io.write(string.format("0.3b: %d passed, %d failed\n", pass, fail))
+
+-- Free UI layout (0.3)
+do
+    local pass0, fail0 = pass, fail
+    local opened, reset, undock = {}, 0, 0
+    WINNAMES = {}
+    FCF_ResetChatWindows = function() reset = reset + 1; WINNAMES = { "General" } end
+    FCF_SetWindowName = function(cf, n) WINNAMES[cf:GetID() or 1] = n end
+    FCF_OpenNewWindow = function(n) local i = #WINNAMES + 1; WINNAMES[i] = n; opened[#opened + 1] = n; return _G["ChatFrame" .. i] end
+    FCF_UnDockFrame = function() undock = undock + 1 end
+    local L = LibStub("LibFreeLayout-1.0")
+    local lay = { ["CHAT:main"] = { point = "BOTTOMLEFT", x = 4, y = 4, w = 544, h = 231 },
+                  ["CHAT:guild"] = { point = "BOTTOMLEFT", x = 552, y = 4, w = 400, h = 231 } }
+    L:ApplyLayout(lay, {})
+    eq("freeui: reset once", reset, 1)
+    eq("freeui: 3 windows opened", #opened, 3)
+    eq("freeui: signature", ns.P().windowLayout, "FREEUI:Guild")
+    eq("freeui: main saved", ns.P().freeLayout.w, 544)
+    eq("freeui: guild undocked", undock >= 1, true)
+    L:ApplyLayout(lay, {})
+    eq("freeui: no rebuild when same", reset, 1)
+    lay["CHAT:whisper"] = { point = "BOTTOMLEFT", x = 956, y = 4, w = 400, h = 231 }
+    L:ApplyLayout(lay, {})
+    eq("freeui: rebuild when changed", reset, 2)
+    eq("freeui: signature 2", ns.P().windowLayout, "FREEUI:Guild:Whispers")
+    io.write(string.format("freeui: %d passed, %d failed\n", pass - pass0, fail - fail0))
+end
