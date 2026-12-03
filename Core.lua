@@ -183,6 +183,17 @@ SlashCmdList.FREECHAT = function(msg)
     elseif msg == "mentions" then if ns.ShowMentions then ns.ShowMentions() end
     elseif msg == "rolls" then if ns.ShowRolls then ns.ShowRolls(true) end
     elseif msg == "setup" then if ns.AskLayout then ns.AskLayout(true) end
+    elseif msg == "windows" then
+        -- each chat window's place, size and how far its drawn parts reach past it (layout checks)
+        for i = 1, (NUM_CHAT_WINDOWS or 10) do
+            local cf = _G["ChatFrame" .. i]
+            local name, _, _, _, _, _, shown, _, docked = GetChatWindowInfo(i)
+            if cf and cf:IsShown() and cf.GetLeft and cf:GetLeft() and ns.ChatOutset then
+                local l, r, b, t = ns.ChatOutset(cf)
+                ns.Print(string.format("%d %s%s: left %d bottom %d, %dx%d, reaches %d / +%d / %d / +%d", i, tostring(name),
+                    docked and " (docked)" or "", cf:GetLeft(), cf:GetBottom(), cf:GetWidth(), cf:GetHeight(), l, r, b, t))
+            end
+        end
     elseif msg == "ledger reset" then if ns.LedgerReset then ns.LedgerReset() end
     elseif msg == "errors" then
         local e = db and db.errors or {}

@@ -168,17 +168,29 @@ local FREEUI_KEYS = { Guild = "CHAT:guild", Whispers = "CHAT:whisper", Gains = "
 -- rectangle is the whole window: tabs and edit box included, background and scroll bar inside it.
 local TAB_H, EDIT_H = 24, 28
 local function Outset(cf)
-    -- how far the drawn parts reach past the frame: left, right, bottom, top (negative = outside on that side)
+    -- how far the drawn parts reach past the frame: left, right, bottom, top (negative = outside on that side).
+    -- Every shown child and texture of the window counts (background, scroll bar, side button bar, resize grip):
+    -- naming them missed the side button bar of the extra windows (still overlapping, 03/12).
     local fl, fr, fb, ft = cf:GetLeft(), cf:GetRight(), cf:GetBottom(), cf:GetTop()
     if not (fl and fr and fb and ft) then return -2, 2, -6, 3 end
     local l, r, b, t = 0, 0, 0, 0
-    local name = cf.GetName and cf:GetName()
-    for _, part in ipairs({ name and _G[name .. "Background"], cf.Background, cf.ScrollBar, name and _G[name .. "ResizeButton"] }) do
-        if type(part) == "table" and part.GetLeft and part:IsShown() then
-            local pl, pr, pb, pt = part:GetLeft(), part:GetRight(), part:GetBottom(), part:GetTop()
-            if pl then l = math.min(l, pl - fl); r = math.max(r, pr - fr); b = math.min(b, pb - fb); t = math.max(t, pt - ft) end
-        end
+    local function add(part)
+        if type(part) ~= "table" or not part.GetLeft or not (part.IsShown and part:IsShown()) then return end
+        if part.IsObjectType and part:IsObjectType("FontString") then return end
+        local pl, pr, pb, pt = part:GetLeft(), part:GetRight(), part:GetBottom(), part:GetTop()
+        if not (pl and pr and pb and pt) then return end
+        -- something far away (a tab, a popup anchored elsewhere) is not part of the window's frame
+        if pl - fl < -80 or pr - fr > 80 or pb - fb < -80 or pt - ft > 80 then return end
+        l = math.min(l, pl - fl); r = math.max(r, pr - fr); b = math.min(b, pb - fb); t = math.max(t, pt - ft)
     end
+    if cf.GetChildren then for _, c in ipairs({ cf:GetChildren() }) do
+        -- the edit box and the tab have their own room (EDIT_H, TAB_H)
+        local n = c.GetName and c:GetName() or ""
+        if not (n:find("EditBox$") or n:find("Tab$")) then add(c) end
+    end end
+    if cf.GetRegions then for _, rg in ipairs({ cf:GetRegions() }) do add(rg) end end
+    local name = cf.GetName and cf:GetName()
+    if name then add(_G[name .. "ButtonFrame"]); add(_G[name .. "Background"]) end
     return l, r, b, t
 end
 ns.ChatOutset = Outset
