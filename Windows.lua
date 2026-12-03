@@ -163,10 +163,41 @@ end
 -- Edit Mode applies its layout (event only, no Edit Mode code called).
 local FREEUI_KEYS = { Guild = "CHAT:guild", Whispers = "CHAT:whisper", Gains = "CHAT:gains" }
 
-local function PlaceMain(cf, e)
+-- A chat window draws more than its own rectangle: its background and scroll bar stick out on the sides, the tabs
+-- sit above it and the edit box under it. Side by side, the windows overlapped at their edges (03/12). The layout's
+-- rectangle is the whole window: tabs and edit box included, background and scroll bar inside it.
+local TAB_H, EDIT_H = 24, 28
+local function Outset(cf)
+    -- how far the drawn parts reach past the frame: left, right, bottom, top (negative = outside on that side)
+    local fl, fr, fb, ft = cf:GetLeft(), cf:GetRight(), cf:GetBottom(), cf:GetTop()
+    if not (fl and fr and fb and ft) then return -2, 2, -6, 3 end
+    local l, r, b, t = 0, 0, 0, 0
+    local name = cf.GetName and cf:GetName()
+    for _, part in ipairs({ name and _G[name .. "Background"], cf.Background, cf.ScrollBar, name and _G[name .. "ResizeButton"] }) do
+        if type(part) == "table" and part.GetLeft and part:IsShown() then
+            local pl, pr, pb, pt = part:GetLeft(), part:GetRight(), part:GetBottom(), part:GetTop()
+            if pl then l = math.min(l, pl - fl); r = math.max(r, pr - fr); b = math.min(b, pb - fb); t = math.max(t, pt - ft) end
+        end
+    end
+    return l, r, b, t
+end
+ns.ChatOutset = Outset
+local function Fit(cf, e)
+    local x, y, w, h = e.x, e.y, e.w, e.h
+    -- the bottom-left corner of the window's own frame, inside the layout's rectangle
+    if e.point ~= "BOTTOMLEFT" then
+        cf:ClearAllPoints(); cf:SetPoint(e.point, UIParent, e.point, x, y); cf:SetSize(w, h)
+        return
+    end
+    local l, r, b, t = Outset(cf)
+    local L, R = x - l, x + w - r
+    local B, T = y + EDIT_H - b, y + h - TAB_H - t
     cf:ClearAllPoints()
-    cf:SetPoint(e.point, UIParent, e.point, e.x, e.y)
-    cf:SetSize(e.w, e.h)
+    cf:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", math.floor(L + 0.5), math.floor(B + 0.5))
+    cf:SetSize(math.max(100, math.floor(R - L + 0.5)), math.max(60, math.floor(T - B + 0.5)))
+end
+local function PlaceMain(cf, e)
+    Fit(cf, e)
     Save(cf)
 end
 
@@ -202,7 +233,9 @@ function ns.ApplyFreeLayout(layout)
             local cf, e = frames[name], layout[key]
             if cf and e then
                 if FCF_UnDockFrame then pcall(FCF_UnDockFrame, cf) end
-                Place(cf, { e.point, e.x, e.y, e.w, e.h })
+                Fit(cf, e)
+                if FCF_SetLocked then pcall(FCF_SetLocked, cf, false) end
+                Save(cf)
             end
         end
     end
