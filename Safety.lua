@@ -148,3 +148,49 @@ ns.Module("safety", function()
         ns.Changed()
     end)
 end)
+
+-- ------------------------------------------------------------ /fchat watch: when does the edit box turn "Free Chat"?
+-- Every frame, who last wrote ChatFrame1EditBox.autoCompleteParams (issecurevariable). When it changes, the chat says
+-- so with what Free Chat ran in the second before (ns.Safe steps), and the entry is kept in FreeChatDB.watchLog.
+-- On across reloads until /fchat watch off.
+local watcher
+local function State()
+    local eb = ChatFrame1EditBox
+    if not (eb and issecurevariable) then return "?" end
+    local ok, sec, by = pcall(issecurevariable, eb, "autoCompleteParams")
+    if not ok then return "?" end
+    return sec and "game" or tostring(by)
+end
+function ns.Watch(on)
+    FreeChatDB.account = FreeChatDB.account or {}
+    FreeChatDB.account.watch = on or nil
+    if not watcher then
+        watcher = CreateFrame("Frame")
+        local last
+        watcher:SetScript("OnUpdate", function()
+            local st = State()
+            if st == last then return end
+            local eb = ChatFrame1EditBox
+            local now = GetTime()
+            local steps, n = ns.Steps()
+            local recent = {}
+            for i = math.max(1, n - 11), n do
+                local x = steps[(i - 1) % 12 + 1]
+                if x and now - x[2] <= 1 then recent[#recent + 1] = x[1] end
+            end
+            local line = string.format("%s autoCompleteParams: %s -> %s (box %s%s) after: %s", date("%H:%M:%S"), tostring(last), st,
+                eb and eb:IsVisible() and "open" or "closed", eb and eb:HasFocus() and ", typing" or "",
+                #recent > 0 and table.concat(recent, ", ") or "nothing of Free Chat")
+            last = st
+            FreeChatDB.watchLog = FreeChatDB.watchLog or {}
+            table.insert(FreeChatDB.watchLog, line)
+            while #FreeChatDB.watchLog > 50 do table.remove(FreeChatDB.watchLog, 1) end
+            ns.Print(line)
+        end)
+    end
+    watcher:SetShown(on and true or false)
+    ns.Print(on and "watching the edit box: each change is printed here (/fchat watch off to stop)." or "watch off.")
+end
+ns.Module("watch", function()
+    if FreeChatDB.account and FreeChatDB.account.watch then ns.Watch(true) end
+end)

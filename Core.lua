@@ -39,7 +39,12 @@ function ns.LogError(where, err)
     while #e > MAX_ERRORS do table.remove(e, 1) end
 end
 -- runs f(...) and returns its results; an error is logged once and nil is returned
+-- the last steps Free Chat ran (for /fchat watch: what ran just before a value of the game's turned "Free Chat")
+local steps, stepN = {}, 0
+function ns.Steps() return steps, stepN end
 function ns.Safe(where, f, ...)
+    stepN = stepN + 1
+    steps[(stepN - 1) % 12 + 1] = { where, GetTime and GetTime() or 0 }
     local r = { pcall(f, ...) }
     if r[1] then return select(2, unpack(r)) end
     ns.LogError(where, r[2])
@@ -195,6 +200,7 @@ SlashCmdList.FREECHAT = function(msg)
             end
         end
     elseif msg == "taint" then if ns.TaintCheck then ns.TaintCheck() end
+    elseif msg == "watch" or msg == "watch off" then if ns.Watch then ns.Watch(msg == "watch") end
     elseif msg == "taintlog on" or msg == "taintlog off" then if ns.TaintLog then ns.TaintLog(msg == "taintlog on") end
     elseif msg:match("^mode") then
         local m = msg:match("^mode%s+(%a+)")
