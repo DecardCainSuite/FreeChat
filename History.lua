@@ -59,11 +59,11 @@ local function OnKeyDown(eb, key)
     end
     if key == "ESCAPE" then idx, draft = 0, nil return end
     if key ~= "UP" and key ~= "DOWN" then return end
-    -- 03/12, /fchat watch: putting a line back in the box from Free Chat's code (SetText) makes the game re-read the
-    -- box as Free Chat, and its autoCompleteParams stay "Free Chat" until the next key typed. The arrows are now the
-    -- game's own recall (plain arrows, SetAltArrowKeyMode(false) below), which also fought with ours (a line sent a
-    -- moment before did not come back). Free Chat still keeps the sent lines (Keep), unused for now.
-    if not ns.P().historyRecall then return end
+    -- 03/12, /fchat watch: putting a line back from Free Chat's code (SetText) leaves the box's autoCompleteParams marked
+    -- "Free Chat" until the next key typed - exactly what the game itself does while you type any /command (its
+    -- command completion reads every addon's SLASH_ names). Harmless, so the recall stays (historyRecall = false
+    -- turns it off: then the game's own Alt+arrows).
+    if ns.P().historyRecall == false then return end
     if not ns.P().history or IsAltKeyDown() or ns.InLockdown() then return end
     local list = List()
     if #list == 0 then return end

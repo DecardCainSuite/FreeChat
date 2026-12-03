@@ -75,6 +75,18 @@ function ns.TaintCheck(quiet)
     local report = {}
     local onBox = 0
     for _, eb in ipairs(ns.EditBoxes()) do onBox = onBox + Check(eb:GetName() or "edit box", eb, report) end
+    -- Typing a /command (this one included) makes the game read every addon's SLASH_ names for its completion, and
+    -- the box's autoCompleteParams are then marked with the addon read last: the game's doing, gone at the next key
+    -- (/fchat watch, 03/12). Not counted when it is the only mark and the box holds a /command.
+    local typed = ChatFrame1EditBox and ChatFrame1EditBox.GetText and ChatFrame1EditBox:GetText()
+    local slashNote = false
+    if type(typed) == "string" and not ns.IsSecret(typed) and typed:match("^%s*/") then
+        for _, r in ipairs(report) do
+            for i = #r.mine, 1, -1 do
+                if r.mine[i] == "autoCompleteParams" then table.remove(r.mine, i); onBox = onBox - 1; slashNote = true end
+            end
+        end
+    end
     for _, cf in ipairs(ns.ChatFrames()) do Check(cf:GetName() or "chat", cf, report) end
     if type(ChatTypeInfo) == "table" then
         for k, v in pairs(ChatTypeInfo) do if type(v) == "table" then Check("ChatTypeInfo." .. tostring(k), v, report) end end
@@ -113,6 +125,7 @@ function ns.TaintCheck(quiet)
         if #r.mine > 0 then ns.Print("  " .. r.label .. ": " .. table.concat(r.mine, ", ")) end
     end
     if #globals > 0 then ns.Print("  globals: " .. table.concat(globals, ", ", 1, math.min(#globals, 15))) end
+    if slashNote then ns.Print("  (autoCompleteParams: marked by the game's /command completion while you typed this command: harmless, not counted)") end
     if tooltipLines > 0 then ns.Print("  (" .. tooltipLines .. " tooltip line(s) named while Free Chat showed a tooltip: harmless, not counted)") end
     local others = 0
     for _, r in ipairs(report) do others = others + #r.others end

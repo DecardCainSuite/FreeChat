@@ -508,7 +508,7 @@ do
     io.write(string.format("mode: %d passed, %d failed\n", pass - ok0, fail - bad0))
 end
 do
-    ns.P().historyRecall = nil
+    ns.P().historyRecall = false
     local e = ChatFrame1EditBox
     local h = getmetatable(e)._methods.GetScript(e, "hook:OnKeyDown")
     e._text = "typed"; h(e, "UP")
