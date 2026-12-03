@@ -123,10 +123,11 @@ end
 
 -- ------------------------------------------------------------ the options page
 function ns.BuildChannelsPage(kit, page)
-    local LX, W = kit.LX, kit.W - 2 * kit.PAD
+    -- local LX, W = kit.LX, kit.W - 2 * kit.PAD
+    local LX, W = 22, kit.W - (kit.NAVW or 0) - 44   -- LibFreeUI 6: the page sits right of the side list
     local HALF = (W - 30) / 2
     local LABEL, ROWH = 128, 19
-    kit:Hint(page, "Click a square to show or hide a kind of message in a window. \"twice\" = you will see it in two windows; \"nowhere\" = you will not see it. Your chat channels appear when you have joined them.", LX, -2, W)
+    kit:Hint(page, "Click a square to show or hide a kind of message in a window. \"twice\" = you will see it in two windows; \"nowhere\" = you will not see it. Your chat channels appear when you have joined them.", LX, -10, W)
     local pool, used = {}, 0
     local function Cell(parent)
         used = used + 1
@@ -172,7 +173,7 @@ function ns.BuildChannelsPage(kit, page)
         local splitAt = #rows
         for i = half, #rows do if rows[i][1] == "h" then splitAt = i; break end end
         local function Column(x0, from, to)
-            local y = -40
+            local y = -52
             for wi = 1, nw do
                 local t = Txt(11); t:SetPoint("TOPLEFT", page, "TOPLEFT", x0 + LABEL + (wi - 1) * COL, y)
                 t:SetWidth(COL - 2); t:SetJustifyH("CENTER"); t:SetText(wins[wi].name); t:SetTextColor(unpack(C.muted))
@@ -207,9 +208,11 @@ function ns.BuildChannelsPage(kit, page)
                     y = y - ROWH
                 end
             end
+            return y
         end
-        Column(LX, 1, splitAt - 1)
-        Column(LX + HALF + 30, splitAt, #rows)
+        local y1 = Column(LX, 1, splitAt - 1)
+        local y2 = Column(LX + HALF + 30, splitAt, #rows)
+        if page.scroll then page:SetHeight(-math.min(y1 or 0, y2 or 0) + 30) end
         if #wins > nw then
             local t = Txt(11); t:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", LX, 6); t:SetText("Only the first 6 chat windows are shown here.")
         end

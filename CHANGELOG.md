@@ -1,5 +1,6 @@
 ## Free Chat 0.4.0 (not released yet)
 
+- **Options window**: a side list of short pages (Chat, Look, Layout, More, Profiles) in one column; every slider, list and box starts at the same place, long labels no longer run under the controls.
 - `/fchat taint` no longer counts the mark the game's own /command completion leaves on the edit box while you type the command.
 - With "Free Chat look" off, the windows get back the game's own background opacity (they turned solid black).
 - Safer edit box: Free Chat no longer listens to the game's edit box events (show, hide, before sending). On this client, the rest of the game's code then ran as Free Chat, which `/fchat taint` showed after every message. The sent lines are now kept on the Enter key.
