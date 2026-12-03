@@ -81,12 +81,19 @@ function ns.TaintCheck(quiet)
     end
     -- every global written by Free Chat
     local globals = {}
+    local tooltipLines = 0
     for k in pairs(_G) do
         if type(k) == "string" then
             local ok, secure, by = pcall(issecurevariable, k)
             if ok and not secure and by == ADDON and not k:match("^FreeChat") and not k:match("^SLASH_FREECHAT") and not k:match("^BINDING_")
                 and k ~= "FreeChat_Binding" then
-                globals[#globals + 1] = k
+                -- the game names each new tooltip line globally (GameTooltipTextLeft9...): made while Free Chat showed
+                -- a tooltip, harmless for the chat (03/12: the only globals found)
+                if k:match("^GameTooltipText") or k:match("^ItemRefTooltipText") or k:match("^ShoppingTooltip%dText") then
+                    tooltipLines = tooltipLines + 1
+                else
+                    globals[#globals + 1] = k
+                end
             end
         end
     end
@@ -106,6 +113,7 @@ function ns.TaintCheck(quiet)
         if #r.mine > 0 then ns.Print("  " .. r.label .. ": " .. table.concat(r.mine, ", ")) end
     end
     if #globals > 0 then ns.Print("  globals: " .. table.concat(globals, ", ", 1, math.min(#globals, 15))) end
+    if tooltipLines > 0 then ns.Print("  (" .. tooltipLines .. " tooltip line(s) named while Free Chat showed a tooltip: harmless, not counted)") end
     local others = 0
     for _, r in ipairs(report) do others = others + #r.others end
     if others > 0 then ns.Print("  (" .. others .. " value(s) written by other addons: saved in FreeChatDB.taintReport)") end

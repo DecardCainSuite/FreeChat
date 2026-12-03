@@ -1,5 +1,6 @@
 ## Free Chat 0.4.0 (not released yet)
 
+- `/fchat taint` no longer counts the tooltip lines the game names while Free Chat shows a tooltip (harmless for the chat).
 - Fixed: /reload (and every "Apply and reload" button of the suite) did nothing once Free Chat was loaded: its aliases emptied the game's list of slash commands, which the game then treated as unsafe.
 - **New look**: a background of your choice behind each chat window: Braise (graphite, fades out at rest), Glass (text only, a light glass when the mouse is over it or you type) or none. Text only during a fight (option). Separate windows on one row share one background with thin separators.
 - **Flat tabs** with an orange line under the selected one and an unread count in the colour of the last message. Tabs shown always, on mouse over or never.
