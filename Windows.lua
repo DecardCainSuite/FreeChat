@@ -214,7 +214,7 @@ local function Outset(cf)
     return l, r, b, t
 end
 ns.ChatOutset = Outset
-local function Fit(cf, e)
+local function Fit(cf, e, noEdit)
     local x, y, w, h = e.x, e.y, e.w, e.h
     -- the bottom-left corner of the window's own frame, inside the layout's rectangle
     if e.point ~= "BOTTOMLEFT" then
@@ -223,7 +223,8 @@ local function Fit(cf, e)
     end
     local l, r, b, t = Outset(cf)
     local L, R = x - l, x + w - r
-    local B, T = y + EDIT_H - b, y + h - TAB_H - t
+    -- room for the edit box under the main window only: the others never show it (Thibault, 03/12)
+    local B, T = y + (noEdit and 0 or EDIT_H) - b, y + h - TAB_H - t
     cf:ClearAllPoints()
     cf:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", math.floor(L + 0.5), math.floor(B + 0.5))
     cf:SetSize(math.max(100, math.floor(R - L + 0.5)), math.max(60, math.floor(T - B + 0.5)))
@@ -266,7 +267,7 @@ function ns.ApplyFreeLayout(layout)
             if cf and e then
                 if FCF_UnDockFrame then pcall(FCF_UnDockFrame, cf) end
                 QuietButtons(cf)
-                Fit(cf, e)
+                Fit(cf, e, true)
                 if FCF_SetLocked then pcall(FCF_SetLocked, cf, false) end
                 Save(cf)
             end

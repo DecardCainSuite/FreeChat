@@ -5,7 +5,7 @@
 - **Session bar**: choose the chat window it sits on (Gains tab of the options: "Window"). It now sits in the window's tab row, after the tabs, so it never covers chat lines.
 - **Separate windows**: Guild, Whispers and Gains are placed again once the game has finished opening them (they could all end up on top of each other).
 - Number boxes next to sliders: the slider follows what you type, and leaving the box keeps the value (no need to press Enter).
-- Free UI layout: the extra windows (Guild, Whispers, Log) lose their side button bar (it only held the minimize button): more room for text.
+- Free UI layout: the extra windows (Guild, Whispers, Log) lose their side button bar (it only held the minimize button) and go down to the bottom (no room kept for an edit box they never show): more room for text.
 - Free UI layout: side by side, the chat windows no longer overlap at their edges (their background, scroll bar, tabs and edit box now fit in their own place).
 - **Free UI layout**: the Free UI addon can set up the chat for its layout: Chat at the bottom left, Guild, Whispers and Log in tabs or in windows side by side, depending on the screen. The chat goes back to its place after the game's Edit Mode.
 - Characters are saved with their realm again (a first login could save them as "Name - ").
