@@ -46,6 +46,7 @@ function ns.Safe(where, f, ...)
     stepN = stepN + 1
     steps[(stepN - 1) % 12 + 1] = { where, GetTime and GetTime() or 0 }
     local r = { pcall(f, ...) }
+    if ns.WatchProbe then ns.WatchProbe(where) end
     if r[1] then return select(2, unpack(r)) end
     ns.LogError(where, r[2])
 end

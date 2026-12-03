@@ -154,12 +154,26 @@ end)
 -- so with what Free Chat ran in the second before (ns.Safe steps), and the entry is kept in FreeChatDB.watchLog.
 -- On across reloads until /fchat watch off.
 local watcher
+local watching = false
+local probeLast
 local function State()
     local eb = ChatFrame1EditBox
     if not (eb and issecurevariable) then return "?" end
     local ok, sec, by = pcall(issecurevariable, eb, "autoCompleteParams")
     if not ok then return "?" end
     return sec and "game" or tostring(by)
+end
+-- right after each step of Free Chat (ns.Safe): the exact step that changed it
+function ns.WatchProbe(where)
+    if not watching then return end
+    local st = State()
+    if probeLast ~= nil and st ~= probeLast then
+        local line = string.format("%s autoCompleteParams: %s -> %s during \"%s\"", date("%H:%M:%S"), probeLast, st, tostring(where))
+        FreeChatDB.watchLog = FreeChatDB.watchLog or {}
+        table.insert(FreeChatDB.watchLog, line)
+        ns.Print(line)
+    end
+    probeLast = st
 end
 function ns.Watch(on)
     FreeChatDB.account = FreeChatDB.account or {}
@@ -188,9 +202,19 @@ function ns.Watch(on)
             ns.Print(line)
         end)
     end
+    watching = on and true or false
+    probeLast = State()
     watcher:SetShown(on and true or false)
     ns.Print(on and "watching the edit box: each change is printed here (/fchat watch off to stop)." or "watch off.")
 end
-ns.Module("watch", function()
-    if FreeChatDB.account and FreeChatDB.account.watch then ns.Watch(true) end
+-- started as soon as Free Chat's settings are loaded, before its modules start (they start at PLAYER_LOGIN)
+local early = CreateFrame("Frame")
+early:RegisterEvent("ADDON_LOADED")
+early:SetScript("OnEvent", function(_, _, name)
+    if name ~= ADDON then return end
+    early:UnregisterAllEvents()
+    if type(FreeChatDB) == "table" and FreeChatDB.account and FreeChatDB.account.watch then
+        ns.Print("watch: at load the box's autoCompleteParams are " .. State() .. ".")
+        ns.Watch(true)
+    end
 end)
