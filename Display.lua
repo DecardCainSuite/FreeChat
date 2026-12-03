@@ -124,8 +124,9 @@ local function Build(cf)
     f:SetJustifyH("LEFT")
     f:SetMaxLines(1000)
     if f.SetIndentedWordWrap then f:SetIndentedWordWrap(true) end
-    f:SetInsertMode(SCROLLING_MESSAGE_FRAME_INSERT_MODE_BOTTOM or "BOTTOM")
-    f:SetHyperlinksEnabled(true)
+    -- new lines at the bottom (the default; the constant's form changed between clients)
+    if SCROLLING_MESSAGE_FRAME_INSERT_MODE_BOTTOM then pcall(f.SetInsertMode, f, SCROLLING_MESSAGE_FRAME_INSERT_MODE_BOTTOM) end
+    if f.SetHyperlinksEnabled then f:SetHyperlinksEnabled(true) end
     f:EnableMouse(true)
     f:EnableMouseWheel(true)
     f:SetScript("OnHyperlinkClick", function(self, link, text, button)

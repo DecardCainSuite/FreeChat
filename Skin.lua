@@ -101,6 +101,7 @@ end
 local function NewBg()
     local f = CreateFrame("Frame", nil, UIParent)
     f:SetFrameStrata("BACKGROUND")
+    f:SetFrameLevel(0)
     f:EnableMouse(false)
     f.fill = f:CreateTexture(nil, "BACKGROUND"); f.fill:SetAllPoints(); f.fill:SetTexture(WHITE)
     f.fill:SetVertexColor(C.bg[1], C.bg[2], C.bg[3], 1)
