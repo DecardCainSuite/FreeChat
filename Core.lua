@@ -199,8 +199,8 @@ SlashCmdList.FREECHAT = function(msg)
     elseif msg:match("^mode") then
         local m = msg:match("^mode%s+(%a+)")
         m = m and m:upper()
-        if m == "SAFE" or m == "AUTO" or m == "FULL" then P().safety = m; ns.Changed() end
-        ns.Print("mode: " .. (P().safety or "AUTO") .. " (safe | auto | full). Auto = full outside instances, safe inside.")
+        if m == "SAFE" or m == "AUTO" or m == "FULL" then ns.P().safety = m; ns.Changed() end
+        ns.Print("mode: " .. (ns.P().safety or "AUTO") .. " (safe | auto | full). Auto = full outside instances, safe inside.")
     elseif msg == "unlock" then if ns.EditMover then ns.EditMover(true) end
         ns.Print("drag the orange box to place the edit box, then /fchat lock. Shift+drag a chat button to move the button bar (place: Anywhere).")
     elseif msg == "lock" then if ns.EditMover then ns.EditMover(false) end

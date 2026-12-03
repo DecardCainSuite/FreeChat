@@ -495,3 +495,13 @@ do
     ns.P().safety = "AUTO"
     io.write(string.format("safety: %d passed, %d failed\n", pass - pass0, fail - fail0))
 end
+
+-- /fchat mode (0.4): the command ran a local P that Core.lua does not have
+do
+    local ok0, bad0 = pass, fail
+    SlashCmdList.FREECHAT("mode full")
+    eq("mode full", ns.P().safety, "FULL")
+    SlashCmdList.FREECHAT("mode auto")
+    eq("mode auto", ns.P().safety, "AUTO")
+    io.write(string.format("mode: %d passed, %d failed\n", pass - ok0, fail - bad0))
+end
