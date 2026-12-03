@@ -124,6 +124,7 @@ local hook
 for _, h in ipairs({}) do end
 local mt = getmetatable(eb)
 hook = mt._methods.GetScript(eb, "hook:OnKeyDown")
+ns.P().historyRecall = true   -- off by default since 03/12 (the game's own recall); the code stays tested
 hook(eb, "UP"); eq("up 1", eb._text, "second")
 hook(eb, "UP"); eq("up 2", eb._text, "first message")
 hook(eb, "UP"); eq("up stays", eb._text, "first message")
@@ -505,4 +506,11 @@ do
     SlashCmdList.FREECHAT("mode auto")
     eq("mode auto", ns.P().safety, "AUTO")
     io.write(string.format("mode: %d passed, %d failed\n", pass - ok0, fail - bad0))
+end
+do
+    ns.P().historyRecall = nil
+    local e = ChatFrame1EditBox
+    local h = getmetatable(e)._methods.GetScript(e, "hook:OnKeyDown")
+    e._text = "typed"; h(e, "UP")
+    eq("arrows left to the game", e._text, "typed")
 end
