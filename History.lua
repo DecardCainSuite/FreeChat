@@ -1,8 +1,10 @@
 -- Free Chat - Up / Down in the typing box bring back what you sent, kept between sessions (account-wide).
 --
 -- How it stays clear of taint (rules read in EllesmereUI's chat code):
---   * the sent line is captured from EventRegistry "ChatFrame.OnEditBoxPreSendText" (Blizzard calls its registrants
---     securely), never from a hook on AddHistoryLine (that is a field written on the edit box);
+--   * the sent line is read on the Enter key (OnKeyDown), before the game sends and clears it. (Until 03/12 it came
+--     from EventRegistry "ChatFrame.OnEditBoxPreSendText": on this client the rest of the sending then ran as Free
+--     Chat, and the box's autoCompleteParams were found written by Free Chat after every message sent.)
+--     Never from a hook on AddHistoryLine (that is a field written on the edit box);
 --   * the only script hooked on the edit box is OnKeyDown: it runs on a physical key press only, never inside
 --     SendText or the box's activation;
 --   * the recalled text goes into the box as plain text, without "/g" or "/w Name": a chat type typed back by addon
@@ -43,23 +45,19 @@ local function Keep(text)
     end
     idx = 0
 end
-local function Capture(_, eb)
-    if not ns.P().history or not IsOurs(eb) then return end
-    Keep(eb:GetText())
-end
+-- local function Capture(_, eb) ... end   -- was the PreSendText callback (see the top of the file)
 
 -- pure: a slash command (the game runs those before sending, so "pre send" never sees them)
 function ns.IsCommand(text) return type(text) == "string" and not ns.IsSecret(text) and text:match("^%s*/%S") ~= nil end
 
 local function OnKeyDown(eb, key)
     if key == "ENTER" or key == "NUMPADENTER" then
-        -- commands (/reload, /fnp...): taken on the Enter key, before the game runs and clears them
-        if ns.P().history then
-            local t = eb:GetText()
-            if ns.IsCommand(t) then Keep(t) end
-        end
+        -- every line, commands (/reload, /fnp...) included: taken on the Enter key, before the game sends and clears it
+        if ns.P().history then Keep(eb:GetText()) end
+        idx, draft = 0, nil
         return
     end
+    if key == "ESCAPE" then idx, draft = 0, nil return end
     if key ~= "UP" and key ~= "DOWN" then return end
     if not ns.P().history or IsAltKeyDown() or ns.InLockdown() then return end
     local list = List()
@@ -80,7 +78,6 @@ local function OnKeyDown(eb, key)
 end
 
 ns.Module("history", function()
-    if not (EventRegistry and EventRegistry.RegisterCallback) then return end
     for _, eb in ipairs(ns.EditBoxes()) do
         if not hooked[eb] then
             hooked[eb] = true
@@ -88,6 +85,7 @@ ns.Module("history", function()
             eb:HookScript("OnKeyDown", function(self, key) ns.Safe("history key", OnKeyDown, self, key) end)
         end
     end
-    EventRegistry:RegisterCallback("ChatFrame.OnEditBoxPreSendText", function(...) ns.Safe("history capture", Capture, ...) end, "FreeChat_History")
-    EventRegistry:RegisterCallback("ChatFrame.OnEditBoxFocusLost", function(_, eb) if IsOurs(eb) then idx = 0; draft = nil end end, "FreeChat_HistoryReset")
+    -- no EventRegistry callback on the edit box (see the top of the file): Enter and Escape reset the recall
+    -- EventRegistry:RegisterCallback("ChatFrame.OnEditBoxPreSendText", ...)
+    -- EventRegistry:RegisterCallback("ChatFrame.OnEditBoxFocusLost", ...)
 end)

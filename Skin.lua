@@ -385,12 +385,18 @@ function ns.ApplySkin()
             end
             ApplyText(cf)
         else
-            -- back to the game: release everything we held (the game sets its own alphas again)
+            -- back to the game: release everything we held, at the window's own background opacity (the game's
+            -- "Background" setting of the window; 1 made the backgrounds solid black, 03/12)
+            local alpha = DEFAULT_CHATFRAME_ALPHA or 0.25
+            if GetChatWindowInfo and cf.GetID then
+                local ok, _, _, _, _, a = pcall(GetChatWindowInfo, cf:GetID())
+                if ok and type(a) == "number" and not ns.IsSecret(a) then alpha = a end
+            end
             Hold(GameBg(cf), nil)
             local n = cf:GetName()
             for _, t in ipairs(CHAT_FRAME_TEXTURES or {}) do
                 local tex = n and _G[n .. t]
-                if type(tex) == "table" and held[tex] then held[tex] = nil; tex:SetAlpha(1) end
+                if type(tex) == "table" and held[tex] then held[tex] = nil; tex:SetAlpha(alpha) end
             end
             local st = W[cf]
             if st and st.tab then
@@ -400,7 +406,7 @@ function ns.ApplySkin()
                 held[st.tab] = nil
                 st.line:Hide(); st.badge:Hide()
             end
-            if GameBg(cf) then GameBg(cf):SetAlpha(1) end
+            if GameBg(cf) then GameBg(cf):SetAlpha(alpha) end
         end
     end
     if ns.LedgerFlat then ns.LedgerFlat(p.look.skin) end

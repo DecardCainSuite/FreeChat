@@ -246,16 +246,9 @@ end
 
 ns.Module("editbox", function()
     ns.Safe("editbox", ns.ApplyEditBox)
-    if EventRegistry and EventRegistry.RegisterCallback then
-        EventRegistry:RegisterCallback("ChatFrame.OnEditBoxShow", function(_, eb)
-            if not ns.IsPermanentEditBox(eb) then return end
-            ns.Safe("editbox show", function() Skin(eb); Place(eb); Paint(eb) end)
-        end, "FreeChat_EditShow")
-        EventRegistry:RegisterCallback("ChatFrame.OnEditBoxHide", function(_, eb)
-            local st = S[eb]
-            if st then st.skin:Hide() end
-        end, "FreeChat_EditHide")
-    end
+    -- No EventRegistry callback on the edit box (OnEditBoxShow / Hide): on this client the rest of the box's showing
+    -- then ran as Free Chat and wrote its autoCompleteParams (03/12). The driver below sees it appear instead.
+    local wasShown = setmetatable({}, { __mode = "k" })
     -- light refresh from our own frame: colour, label, counter
     local driver = CreateFrame("Frame")
     local acc = 0
@@ -265,6 +258,11 @@ ns.Module("editbox", function()
         acc = 0
         for _, cf in ipairs(ns.ChatFrames()) do
             if cf:IsVisible() and cf:IsMouseOver(TAB_ROOM, 0, 0, 0) then ns.lastWindow = cf; break end
+        end
+        for _, eb in ipairs(ns.EditBoxes()) do
+            local vis = eb:IsVisible()
+            if vis and not wasShown[eb] then ns.Safe("editbox show", function() Skin(eb); Place(eb) end) end
+            wasShown[eb] = vis
         end
         for eb in pairs(S) do
             if eb:IsVisible() then ns.Safe("editbox paint", Paint, eb) elseif S[eb].skin:IsShown() then S[eb].skin:Hide() end

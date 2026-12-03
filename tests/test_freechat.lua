@@ -110,11 +110,12 @@ eq("drop secure", ns.KeepSent("/cast Fireball"), false)
 eq("drop empty", ns.KeepSent("  "), false)
 eq("drop secret", ns.KeepSent(SECRET), false)
 local eb = ChatFrame1EditBox
-eb._text = "first message"
-CALLBACKS["ChatFrame.OnEditBoxPreSendText"](nil, eb)
-eb._text = "second"
-CALLBACKS["ChatFrame.OnEditBoxPreSendText"](nil, eb)
+local mt0 = getmetatable(eb)
+local enter = mt0._methods.GetScript(eb, "hook:OnKeyDown")
+eb._text = "first message"; enter(eb, "ENTER")
+eb._text = "second"; enter(eb, "ENTER")
 eq("history saved", #FreeChatDB.account.sent, 2)
+eq("no edit box callback", CALLBACKS["ChatFrame.OnEditBoxPreSendText"] == nil and CALLBACKS["ChatFrame.OnEditBoxShow"] == nil, true)
 local key = nil
 for f, _ in pairs({}) do end
 eb._text = "draft"

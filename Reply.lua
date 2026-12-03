@@ -116,10 +116,21 @@ ns.Module("reply", function()
         ns.ReplyAdd(people, target, ClassOf(guid), false, 5)
         Layout()
     end)
-    if EventRegistry and EventRegistry.RegisterCallback then
-        EventRegistry:RegisterCallback("ChatFrame.OnEditBoxShow", function(_, eb) if ns.IsPermanentEditBox(eb) then box = eb; Layout() end end, "FreeChat_ReplyShow")
-        EventRegistry:RegisterCallback("ChatFrame.OnEditBoxHide", function(_, eb) if eb == box then Layout() end end, "FreeChat_ReplyHide")
-    end
+    -- the edit box showing / hiding, seen from our own frame (no EventRegistry callback on the edit box: see EditBox.lua)
+    local watch, shownBox = CreateFrame("Frame"), nil
+    local acc = 0
+    watch:SetScript("OnUpdate", function(_, el)
+        acc = acc + el
+        if acc < 0.05 then return end
+        acc = 0
+        local now
+        for _, eb in ipairs(ns.EditBoxes()) do if eb:IsVisible() then now = eb; break end end
+        if now ~= shownBox then
+            shownBox = now
+            if now then box = now end
+            ns.Safe("reply layout", Layout)
+        end
+    end)
     ns.OnSetting(Layout)
 end)
 
