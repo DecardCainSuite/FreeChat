@@ -167,6 +167,25 @@ local FREEUI_KEYS = { Guild = "CHAT:guild", Whispers = "CHAT:whisper", Gains = "
 -- sit above it and the edit box under it. Side by side, the windows overlapped at their edges (03/12). The layout's
 -- rectangle is the whole window: tabs and edit box included, background and scroll bar inside it.
 local TAB_H, EDIT_H = 24, 28
+-- The side button bar of the extra windows holds only the "minimize" button: hidden on the Free UI layout
+-- (Thibault, 03/12). Game rule kept: alpha 0, mouse off, held at 0 by a post-hook on SetAlpha; never hidden,
+-- re-parented or replaced.
+local quietBar = setmetatable({}, { __mode = "k" })
+local hookedBar = setmetatable({}, { __mode = "k" })
+local function QuietButtons(cf)
+    local name = cf.GetName and cf:GetName()
+    local bf = (name and _G[name .. "ButtonFrame"]) or cf.buttonFrame
+    if type(bf) ~= "table" or not bf.SetAlpha then return end
+    quietBar[bf] = true
+    bf:SetAlpha(0)
+    if bf.EnableMouse then pcall(bf.EnableMouse, bf, false) end
+    for _, c in ipairs({ bf:GetChildren() }) do if c.EnableMouse then pcall(c.EnableMouse, c, false) end end
+    if not hookedBar[bf] then
+        hookedBar[bf] = true
+        hooksecurefunc(bf, "SetAlpha", function(self, a) if quietBar[self] and a ~= 0 then self:SetAlpha(0) end end)
+    end
+end
+
 local function Outset(cf)
     -- how far the drawn parts reach past the frame: left, right, bottom, top (negative = outside on that side).
     -- Every shown child and texture of the window counts (background, scroll bar, side button bar, resize grip):
@@ -176,6 +195,7 @@ local function Outset(cf)
     local l, r, b, t = 0, 0, 0, 0
     local function add(part)
         if type(part) ~= "table" or not part.GetLeft or not (part.IsShown and part:IsShown()) then return end
+        if quietBar[part] then return end
         if part.IsObjectType and part:IsObjectType("FontString") then return end
         local pl, pr, pb, pt = part:GetLeft(), part:GetRight(), part:GetBottom(), part:GetTop()
         if not (pl and pr and pb and pt) then return end
@@ -245,6 +265,7 @@ function ns.ApplyFreeLayout(layout)
             local cf, e = frames[name], layout[key]
             if cf and e then
                 if FCF_UnDockFrame then pcall(FCF_UnDockFrame, cf) end
+                QuietButtons(cf)
                 Fit(cf, e)
                 if FCF_SetLocked then pcall(FCF_SetLocked, cf, false) end
                 Save(cf)
@@ -263,7 +284,17 @@ local function MainBack()
     local p = ns.P()
     local e = p.freeLayout
     if not e or type(p.windowLayout) ~= "string" or not p.windowLayout:find("^FREEUI") or InCombatLockdown() then return end
-    C_Timer.After(0.5, function() if not InCombatLockdown() then PlaceMain(ChatFrame1, e) end end)
+    C_Timer.After(0.5, function()
+        if InCombatLockdown() then return end
+        PlaceMain(ChatFrame1, e)
+        -- the extra windows of the layout keep their side button bar hidden
+        for name in pairs(FREEUI_KEYS) do
+            if p.windowLayout:find(name, 1, true) then
+                local cf = FindWindow(name)
+                if cf and not cf.isDocked then QuietButtons(cf) end
+            end
+        end
+    end)
 end
 
 local LFL = LibStub("LibFreeLayout-1.0", true)
