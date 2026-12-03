@@ -1,4 +1,4 @@
-## Free Chat 0.3.0 (in progress, not published)
+## Free Chat 0.3.0
 
 - Profiles: a character whose realm the game never gives (seen on this server) keeps its own profile; the Free UI layout could land on a profile shared by such characters.
 - Up / Down now bring back your slash commands too (/reload, /fnp...), not only what you said. Secure commands (/cast...) stay out.
