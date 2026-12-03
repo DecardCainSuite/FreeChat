@@ -248,6 +248,18 @@ local function Build()
     kit:SwitchRow(X, "Raid", RX, kit:Y(8), COLW, SG("raid"), SS("raid"))
     kit:SwitchRow(X, "Instance", RX, kit:Y(9), COLW, SG("instance"), SS("instance"))
     kit:SwitchRow(X, "Whispers (on top of the game's)", RX, kit:Y(10), COLW, SG("whisper"), SS("whisper"))
+    kit:Caption(X, "Safety", RX, kit:Y(11))
+    kit:Segmented(X, { { "SAFE", "Safe" }, { "AUTO", "Auto" }, { "FULL", "Full" } }, RX, kit:Y(12), COLW,
+        Get("safety"), function(v) P().safety = v; ns.Changed(); kit:Refresh() end)
+    local bTaint = kit:Button(X, "Check now", 110, false, function() ns.TaintCheck(); kit:Refresh() end)
+    bTaint:SetPoint("TOPLEFT", RX, kit:Y(13)); kit:Flow(bTaint, "TOPLEFT", RX, kit:Y(13))
+    local tres = kit:Text(X, 11, C.dim); tres:SetPoint("LEFT", bTaint, "RIGHT", 10, 0); tres:SetWidth(COLW - 120); tres:SetJustifyH("LEFT")
+    kit:OnRefresh(function()
+        local t = P().lastTaint
+        if not t then tres:SetText("Auto: everything outside instances; inside, the reply bar asks you to press R and the game draws the text.")
+        elseif (t.box or 0) == 0 and #(t.globals or {}) == 0 then tres:SetText("|cff73d982Last check OK|r: messages go out in dungeons too.")
+        else tres:SetText("|cffff6b61Last check|r: " .. (t.box or 0) .. " on the edit boxes" .. (t.after and (" after " .. t.after) or "") .. ". Use Safe or Auto.") end
+    end)
 
     -- ======================================================= windows
     local w = pages.windows

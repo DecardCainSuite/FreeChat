@@ -26,6 +26,7 @@ local function OnClick(link)
     local who = type(link) == "string" and link:match("^addon:FreeChat:lfg:(.+)$")
     if not who then return end
     if ns.InLockdown() then ns.Print("chat is locked during this fight.") return end
+    if not ns.Allowed("lfgWhisper") then ns.HeldBack("The [Whisper] link") return end
     local send = (ChatFrameUtil and ChatFrameUtil.SendTell) or ChatFrame_SendTell
     if not send then return end
     pcall(send, who)
@@ -33,11 +34,12 @@ local function OnClick(link)
     local start = (className or "") .. " " .. (UnitLevel("player") or "") .. " "
     local eb = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
     if eb and eb.Insert and not ns.IsSecret(className) then eb:Insert(start) end
+    if ns.AfterRisky then ns.AfterRisky("[Whisper] link") end
 end
 
 ns.Module("lfg", function()
     ns.AddRewriter({ "CHAT_MSG_CHANNEL" }, function(ctx)
-        if not ns.P().lfgLinks then return end
+        if not ns.P().lfgLinks or not ns.Allowed("lfgWhisper") then return end
         local author = ns.Str(ctx.args[1])
         if not author or ns.Short(author) == ns.MyName() then return end
         if ns.IsGroupPost(ctx.msg) then ctx.msg = ctx.msg .. LinkFor(author) end

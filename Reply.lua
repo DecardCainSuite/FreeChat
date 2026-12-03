@@ -32,8 +32,16 @@ end
 
 local function Open(name)
     if ns.InLockdown() then ns.Print("chat is locked during this fight: press R to answer (the game's reply).") return end
+    if not ns.Allowed("reply") then
+        -- safe: the game's own reply (R) is the only way that never taints the edit box
+        local first = people[1] and people[1].name == name
+        if first then ns.Print("safe mode: press R to answer " .. ns.Short(name) .. ".")
+        elseif ns.ShowCopy then ns.ShowCopy(name, "Name (safe mode: R answers the last whisper)") end
+        return
+    end
     local send = (ChatFrameUtil and ChatFrameUtil.SendTell) or ChatFrame_SendTell
     if send then pcall(send, name) end
+    if ns.AfterRisky then ns.AfterRisky("reply bar") end
 end
 
 local function Layout()
@@ -117,6 +125,7 @@ end)
 
 -- ------------------------------------------------------------ /tt and /tf: whisper your target or focus
 local function WhisperUnit(unit, text)
+    if not ns.Allowed("tell") then ns.HeldBack("/tt and /tf") return end
     if not (UnitExists(unit) and UnitIsPlayer(unit)) then ns.Print("no player " .. unit .. ".") return end
     local name, realm = UnitName(unit)
     if ns.IsSecret(name) or not name then return end

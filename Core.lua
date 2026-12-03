@@ -194,6 +194,13 @@ SlashCmdList.FREECHAT = function(msg)
                     docked and " (docked)" or "", cf:GetLeft(), cf:GetBottom(), cf:GetWidth(), cf:GetHeight(), l, r, b, t))
             end
         end
+    elseif msg == "taint" then if ns.TaintCheck then ns.TaintCheck() end
+    elseif msg == "taintlog on" or msg == "taintlog off" then if ns.TaintLog then ns.TaintLog(msg == "taintlog on") end
+    elseif msg:match("^mode") then
+        local m = msg:match("^mode%s+(%a+)")
+        m = m and m:upper()
+        if m == "SAFE" or m == "AUTO" or m == "FULL" then P().safety = m; ns.Changed() end
+        ns.Print("mode: " .. (P().safety or "AUTO") .. " (safe | auto | full). Auto = full outside instances, safe inside.")
     elseif msg == "unlock" then if ns.EditMover then ns.EditMover(true) end
         ns.Print("drag the orange box to place the edit box, then /fchat lock. Shift+drag a chat button to move the button bar (place: Anywhere).")
     elseif msg == "lock" then if ns.EditMover then ns.EditMover(false) end
@@ -204,7 +211,7 @@ SlashCmdList.FREECHAT = function(msg)
         if #e == 0 then ns.Print("no error recorded.") return end
         for _, x in ipairs(e) do ns.Print(string.format("%s x%d %s: %s", x.time or "", x.count or 1, x.where, x.msg)) end
     elseif msg == "help" or msg == "?" then
-        ns.Print("/fchat = options · /fchat copy · /fchat search · /fchat unlock (move the edit box) · /fchat mentions · /fchat rolls · /fchat setup (chat windows) · /fchat ledger reset · /fchat errors")
+        ns.Print("/fchat = options · /fchat copy · /fchat search · /fchat unlock (move the edit box) · /fchat mode · /fchat taint · /fchat mentions · /fchat rolls · /fchat setup (chat windows) · /fchat ledger reset · /fchat errors")
         ns.Print("/tt [text] = whisper your target · /tf [text] = whisper your focus")
     elseif ns.Toggle then ns.Toggle() end
 end

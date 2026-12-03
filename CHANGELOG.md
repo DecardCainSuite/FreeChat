@@ -18,6 +18,8 @@
 - **Text drawn by Free Chat** (beta, off by default, Look tab): an aligned time column (click a time to copy its line), short channel names ([2. Trade] becomes [T] or [2]), space between lines, **side tabs** (Tabs: Side), and the lines printed by the addons you name hidden (e.g. Details, DBM). During raid encounters and other chat lockdowns the game's own text comes back by itself.
 - **Aliases**: short slash commands of your own (`fc = fchat`, `rl = reload`).
 - Chat bubble text size.
+- **Safe, Auto and Full modes** (Extras tab, `/fchat mode`). In raid encounters and other chat lockdowns the game drops messages if an addon opened the edit box. Safe: the features that do (reply bar clicks, /tt and /tf, [Whisper] links, name clicks in the text drawn by Free Chat) are off; the reply bar asks you to press R. Auto (default): everything in the open world, safe inside instances. Full: everything, everywhere.
+- **Taint check** (`/fchat taint`, Extras > Check now): tells you, anywhere, whether Free Chat left anything on the edit boxes or in the game's globals, so you can test a feature without a dungeon. `/fchat taintlog on` turns on the game's own taint log.
 
 ## Free Chat 0.3.0
 

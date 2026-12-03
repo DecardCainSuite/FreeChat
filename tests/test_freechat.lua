@@ -452,3 +452,46 @@ do
     eq("secure refused", (PRINTED[1] or ""):find("macro", 1, true) ~= nil, true)
     io.write(string.format("aliases: %d passed, %d failed\n", pass - pass0, fail - fail0))
 end
+-- safety modes and taint check
+do
+    local pass0, fail0 = pass, fail
+    eq("auto outside", ns.AllowedIn("AUTO", false, "reply"), true)
+    eq("auto inside", ns.AllowedIn("AUTO", true, "reply"), false)
+    eq("safe", ns.AllowedIn("SAFE", false, "display"), false)
+    eq("full inside", ns.AllowedIn("FULL", true, "display"), true)
+    eq("not risky always", ns.AllowedIn("SAFE", true, "copy"), true)
+    local t = { a = 1, b = 2, c = 3 }
+    local mine, others = ns.TaintFindings(t, function(_, k)
+        if k == "a" then return false, "FreeChat" elseif k == "b" then return false, "Prat-3.0" end
+        return true
+    end)
+    eq("taint mine", table.concat(mine, ","), "a"); eq("taint others", others[1], "b (Prat-3.0)")
+    -- the check itself, with a fake issecurevariable: the edit box has one field written by Free Chat
+    ChatFrame1EditBox.chatType = "WHISPER"
+    issecurevariable = function(tbl, key)
+        if key == nil then return true end
+        if tbl == ChatFrame1EditBox and key == "chatType" then return false, "FreeChat" end
+        return true
+    end
+    PRINTED = {}
+    local onBox = ns.TaintCheck()
+    eq("taint check finds the box", onBox, 1)
+    eq("taint check prints", (PRINTED[1] or ""):find("taint check", 1, true) ~= nil, true)
+    ChatFrame1EditBox.chatType = nil
+    issecurevariable = function() return true end
+    PRINTED = {}
+    eq("taint check clean", ns.TaintCheck(), 0)
+    eq("clean message", (PRINTED[1] or ""):find("OK", 1, true) ~= nil, true)
+    -- safe mode: no [Whisper] link on group posts, no /tt
+    ns.P().safety = "SAFE"; ns.P().lfgLinks = true
+    local _, lm = FILTER("CHAT_MSG_CHANNEL", "LFM Deadmines need tank", "Holy Bea")
+    eq("safe: no whisper link", lm and lm:find("lfg:", 1, true) == nil, true)
+    PRINTED = {}
+    SlashCmdList.FREECHATTT("hi")
+    eq("safe: /tt held back", (PRINTED[1] or ""):find("safe mode", 1, true) ~= nil, true)
+    ns.P().safety = "FULL"
+    local _, lm2 = FILTER("CHAT_MSG_CHANNEL", "LF2M SFK need heal", "Tank Lord", "", "", "", "", 0, 0, "", 0, 950)
+    eq("full: whisper link", lm2 and lm2:find("lfg:", 1, true) ~= nil, true)
+    ns.P().safety = "AUTO"
+    io.write(string.format("safety: %d passed, %d failed\n", pass - pass0, fail - fail0))
+end

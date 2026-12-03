@@ -107,6 +107,9 @@ ns.DEFAULTS = {
     inviteWords = "inv, invite, 1",
     sounds = { whisper = false, guild = false, officer = false, party = false, raid = false, instance = false },
     whisperTabs = false,       -- one tab per person who whispers you (the game's "new tab" mode)
-    bubbleSize = 0,            -- text size of chat bubbles (0 = the game's)
+    bubbleSize = 0,
+    -- safety: features that open the edit box from addon code (reply bar, /tt, [Whisper], names in drawn text)
+    safety = "AUTO",           -- SAFE | AUTO (full outside instances, safe inside) | FULL
+    safetyNotice = true,       -- say it when auto mode switches            -- text size of chat bubbles (0 = the game's)
     aliases = "",              -- "fc = fchat, rl = reload": short slash commands
 }

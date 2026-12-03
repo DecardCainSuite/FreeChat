@@ -138,6 +138,7 @@ local function Build(cf)
         end
         -- the game's own handling (items, spells, players, channels, our other addon links)
         if SetItemRef then ns.Safe("display link", SetItemRef, link, text, button, cf) end
+        if link:match("^player") or link:match("^BNplayer") then if ns.AfterRisky then ns.AfterRisky("name click") end end
     end)
     f:SetScript("OnHyperlinkEnter", function(self, link, text)
         for _, fn in ipairs(ns.hyperEnter or {}) do ns.Safe("display enter", fn, self, link, text) end
@@ -286,7 +287,7 @@ function ns.ApplyDisplay()
             local ts = GetCVar("showTimestamps")
             if ts and ts ~= "none" then p.display.savedTs = ts; pcall(SetCVar, "showTimestamps", "none") end
         end
-        if not ns.InLockdown() then
+        if not ns.InLockdown() and ns.Allowed("display") then
             if active then for cf in pairs(D) do Rebuild(cf) end else SetActive(true) end
         end
     else
@@ -306,7 +307,7 @@ ns.Module("display", function()
         local p = ns.P()
         if not (p.display.on and p.look.skin) then if side then side:Hide() end return end
         -- chat lockdown: step aside; after it, come back with the game's lines
-        local locked = ns.InLockdown()
+        local locked = ns.InLockdown() or not ns.Allowed("display")
         if locked and active then SetActive(false)
         elseif not locked and not active then SetActive(true) end
         for cf, d in pairs(D) do
