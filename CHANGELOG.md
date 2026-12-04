@@ -1,5 +1,6 @@
 ## Free Chat 0.5.1
 
+- **Unlock all**: this addon's move mode now also opens and closes with Free Hub's "Unlock all frames" button (or /free unlock, /free lock); its own unlock stays as before.
 - **Fixed**: 0.5.0 broke the game's dialogs and then the Escape menu, the spellbook and the action bars ("FreeChat tried to call the protected function...", ForceQuit / EquipPendingItem refused). The channel list now asks for names in its own small box and no longer touches the game's dialogs.
 
 ## Free Chat 0.5.0

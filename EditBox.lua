@@ -207,6 +207,7 @@ end
 -- ------------------------------------------------------------ moving it (/fchat unlock)
 local mover
 function ns.EditMover(show)
+    ns.editMoverShown = show and true or false
     if not mover then
         mover = CreateFrame("Frame", "FreeChatEditMover", UIParent)
         mover:SetFrameStrata("HIGH"); mover:SetMovable(true); mover:EnableMouse(true); mover:SetClampedToScreen(true)
@@ -271,3 +272,7 @@ ns.Module("editbox", function()
     ns.OnSetting(function() ns.Safe("editbox", ns.ApplyEditBox) end)
     ns.On("PLAYER_ENTERING_WORLD", function() C_Timer.After(1, function() ns.Safe("editbox", ns.ApplyEditBox) end) end)
 end)
+
+-- LibFreeLayout 3: this addon's move mode joins the global unlock (Free Hub › Unlock all, /fhub unlock)
+do local LFL = LibStub and LibStub("LibFreeLayout-1.0", true)
+    if LFL and LFL.RegisterUnlock then LFL:RegisterUnlock("FreeChat", function(on) ns.EditMover(on) end, function() return ns.editMoverShown end) end end
