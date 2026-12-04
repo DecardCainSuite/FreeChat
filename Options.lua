@@ -13,7 +13,7 @@ local kit = UI:New({ name = "FreeChatOptions", title = "Free Chat", sub = "Chat"
                      nav = {
                          { "Chat", { { "links", "Links and names" }, { "typing", "Typing" }, { "cleaning", "Cleaning" }, { "rolls", "Rolls and whispers" } } },
                          { "Look", { { "look", "Window" }, { "text", "Text" }, { "drawn", "Drawn text (beta)" } } },
-                         { "Layout", { { "windows", "Windows" }, { "buttons", "Buttons" }, { "editbox", "Edit box" }, { "channels", "Channels" } } },
+                         { "Layout", { { "windows", "Windows" }, { "buttons", "Buttons" }, { "editbox", "Edit box" }, { "channels", "Channels" }, { "chanlist", "Channel list" } } },
                          { "More", { { "reading", "Reading" }, { "invites", "Invites and aliases" }, { "sounds", "Sounds and safety" },
                                      { "gains", "Gains" }, { "mentions", "Mentions" } } },
                          { false, { { "profiles", "Profiles" } } },
@@ -234,6 +234,7 @@ local function Build()
 
     -- ======================================================= channels
     ns.BuildChannelsPage(kit, pages.channels)
+    ns.BuildChannelAdminPage(kit, pages.chanlist)
 
     -- ======================================================= more
     c = kit:Column(pages.reading)

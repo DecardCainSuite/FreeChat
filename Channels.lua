@@ -127,7 +127,7 @@ function ns.BuildChannelsPage(kit, page)
     local LX, W = 22, kit.W - (kit.NAVW or 0) - 44   -- LibFreeUI 6: the page sits right of the side list
     local HALF = (W - 30) / 2
     local LABEL, ROWH = 128, 19
-    kit:Hint(page, "Click a square to show or hide a kind of message in a window. \"twice\" = you will see it in two windows; \"nowhere\" = you will not see it. Your chat channels appear when you have joined them.", LX, -10, W)
+    kit:Hint(page, "Click a square to show or hide a kind of message in a window. \"twice\" = you will see it in two windows; \"nowhere\" = you will not see it. Your chat channels appear when you have joined them (join, leave and run them on the Channel list page).", LX, -10, W)
     local pool, used = {}, 0
     local function Cell(parent)
         used = used + 1

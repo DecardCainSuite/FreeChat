@@ -39,6 +39,7 @@ Skin.lua
 Buttons.lua
 EditBox.lua
 Channels.lua
+ChannelAdmin.lua
 Comfort.lua
 Display.lua
 Options.lua

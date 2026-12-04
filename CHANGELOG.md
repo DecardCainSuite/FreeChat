@@ -1,3 +1,7 @@
+## Free Chat 0.5.0
+
+- **Channel list** (Layout page): join a channel (with its password), leave one, see which windows show it ("in no window" in red), and run the channels you own or moderate from a Manage menu: invite, password, announcements, owner, moderators, kick, ban, unban. Player names with a space work. The list follows joins and leaves made anywhere.
+
 ## Free Chat 0.4.0
 
 - **Options window**: a side list of short pages (Chat, Look, Layout, More, Profiles) in one column; every slider, list and box starts at the same place, long labels no longer run under the controls.

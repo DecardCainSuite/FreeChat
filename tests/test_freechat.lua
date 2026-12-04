@@ -389,6 +389,19 @@ do
     ns.ChatAddGroup = function(cf, grp) added = grp end
     ns.ChannelToggle({ index = 3, name = "Guild", cf = ChatFrame3 }, { "SAY", "Say", { "SAY" } })
     eq("channel toggle adds", added, "SAY")
+    -- channel list (0.5)
+    eq("game channel", ns.IsGameChannel("Trade - City"), true)
+    eq("custom channel", ns.IsGameChannel("cainguild"), false)
+    local wl = ns.ChannelWindowsOf("Trade", { { index = 1, name = "Chat" }, { index = 3, name = "Guild" } },
+        function(i) return i == 1 and { Trade = true } or {} end)
+    eq("channel windows", table.concat(wl, ","), "Chat")
+    eq("no space in channel names", ns.JoinChannel("a b"), false)
+    local joined
+    JoinPermanentChannel = function(n, pw, id) joined = n .. ":" .. tostring(pw) .. ":" .. tostring(id) end
+    local jr = ns.JoinChannel(" cainguild ", "pw")
+    eq("join", jr, true)
+    eq("join args", joined, "cainguild:pw:1")
+    eq("admin actions", #ns.ChannelActions("cainguild"), 10)
     MOUSEOVER = false; RUN_UPDATES(0.25, 2)
     -- the options window builds with its new pages and refreshes
     local okOpt, errOpt = pcall(ns.Toggle)
