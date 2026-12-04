@@ -216,7 +216,7 @@ eq("ledger above tabs x", x, 0); eq("ledger above tabs y", y, 28); eq("ledger ab
 x, y, w = NS.LedgerSpot(100, 430, nil)              -- no tab
 eq("ledger no tab", x, 0); eq("ledger no tab w", w, 430)
 local LFP = LibStub("LibFreeProfiles-1.0")
-eq("lfp minor 4", select(2, LibStub:GetLibrary("LibFreeProfiles-1.0")), 4)
+eq("lfp minor 5", select(2, LibStub:GetLibrary("LibFreeProfiles-1.0")), 5)
 GetRealmName = function() return "" end; GetNormalizedRealmName = nil
 eq("no key while realm unknown", LFP.CharKey(), nil)
 GetRealmName = function() return "CAMWOW EU4 Realm 2 PvP" end

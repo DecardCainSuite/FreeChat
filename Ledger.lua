@@ -16,7 +16,7 @@ local lastMoney, lastXP, lastMax
 local function Now() return time and time() or 0 end
 local function CharKey()
     local LFP = LibStub("LibFreeProfiles-1.0", true)
-    return (LFP and LFP.CharKey and LFP.CharKey()) or (UnitName("player") or "?")
+    return (LFP and LFP.CharKey and LFP.CharKey()) or (LFP and LFP.FullName and LFP.FullName()) or (UnitName("player") or "?")
 end
 
 local function NewSession()
@@ -271,6 +271,11 @@ ns.Module("ledger", function()
     local db = ns.GetDB()
     db.account.sessions = db.account.sessions or {}
     S = db.account.sessions[CharKey()]
+    if not S then   -- 05/12: saved before under the first name (LibFreeProfiles 4): take it over
+        local first, realm = UnitName("player") or "?", GetRealmName and GetRealmName() or ""
+        local oldKey = (realm ~= "" and (first .. " - " .. realm)) or first
+        if db.account.sessions[oldKey] and oldKey ~= CharKey() then S = db.account.sessions[oldKey]; db.account.sessions[CharKey()] = S end
+    end
     lastMoney = GetMoney and GetMoney() or 0
     lastXP, lastMax = UnitXP("player"), UnitXPMax("player")
     BuildBar()
