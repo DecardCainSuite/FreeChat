@@ -56,24 +56,45 @@ function ns.JoinChannel(name, password)
     return true
 end
 
--- text box popup (StaticPopup) for a name or a password
-StaticPopupDialogs = StaticPopupDialogs or {}
-StaticPopupDialogs["FREECHAT_CHANNEL_INPUT"] = {
-    text = "%s", button1 = ACCEPT or "Accept", button2 = CANCEL or "Cancel", hasEditBox = 1, maxLetters = 64,
-    timeout = 0, whileDead = 1, hideOnEscape = 1, preferredIndex = 3,
-    OnAccept = function(self, data)
-        local eb = self.editBox or self.EditBox or (self.GetEditBox and self:GetEditBox())
-        if data and data.fn and eb then data.fn(eb:GetText() or "") end
-    end,
-    EditBoxOnEnterPressed = function(self, data)
-        local p = self:GetParent()
-        if data and data.fn then data.fn(self:GetText() or "") end
-        if p then p:Hide() end
-    end,
-    EditBoxOnEscapePressed = function(self) local p = self:GetParent(); if p then p:Hide() end end,
-}
+-- text box for a name or a password. 0.5.1: its own small frame. 0.5.0 used the game's StaticPopup and wrote the
+-- global StaticPopupDialogs (`StaticPopupDialogs = StaticPopupDialogs or {}`): that tainted every game dialog, then
+-- the Escape menu, the spellbook and the action bars ("FreeChat tried to call the protected function ...").
+-- Rule: never assign a game global, not even to itself.
+local ask
 local function Ask(text, fn)
-    if StaticPopup_Show then StaticPopup_Show("FREECHAT_CHANNEL_INPUT", text, nil, { fn = fn }) end
+    if not ask then
+        local UIk = LibStub("LibFreeUI-1.0")
+        ask = CreateFrame("Frame", "FreeChatAskFrame", UIParent)
+        ask:SetSize(320, 110); ask:SetPoint("CENTER", 0, 120)
+        ask:SetFrameStrata("FULLSCREEN_DIALOG"); ask:SetToplevel(true); ask:EnableMouse(true)
+        local bg = ask:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(unpack(C.bg))
+        local top = ask:CreateTexture(nil, "BORDER"); top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetHeight(2); top:SetColorTexture(unpack(C.accent))
+        ask.t = ask:CreateFontString(nil, "OVERLAY"); UIk.SetFont(ask.t, 13); ask.t:SetPoint("TOPLEFT", 12, -12); ask.t:SetPoint("TOPRIGHT", -12, -12)
+        ask.t:SetJustifyH("LEFT"); ask.t:SetTextColor(unpack(C.text))
+        ask.eb = CreateFrame("EditBox", nil, ask); ask.eb:SetSize(296, 24); ask.eb:SetPoint("TOPLEFT", 12, -38)
+        ask.eb:SetAutoFocus(true); ask.eb:SetTextInsets(6, 6, 0, 0); UIk.SetFont(ask.eb, 13); ask.eb:SetTextColor(unpack(C.text))
+        local ebg = ask.eb:CreateTexture(nil, "BACKGROUND"); ebg:SetAllPoints(); ebg:SetColorTexture(unpack(C.control))
+        local function Done(ok)
+            local f, v = ask.fn, ask.eb:GetText() or ""
+            ask:Hide()
+            if ok and f then ns.Safe("channel input", f, v) end
+        end
+        ask.eb:SetScript("OnEnterPressed", function() Done(true) end)
+        ask.eb:SetScript("OnEscapePressed", function() Done(false) end)
+        local function Btn(label, x, ok)
+            local b = CreateFrame("Button", nil, ask); b:SetSize(90, 22); b:SetPoint("BOTTOMRIGHT", x, 10)
+            local t = b:CreateTexture(nil, "BACKGROUND"); t:SetAllPoints(); t:SetColorTexture(unpack(ok and C.accent or C.control))
+            local fs = b:CreateFontString(nil, "OVERLAY"); UIk.SetFont(fs, 12); fs:SetPoint("CENTER"); fs:SetText(label)
+            fs:SetTextColor(unpack(ok and C.onAccent or C.text))
+            b:SetScript("OnClick", function() Done(ok) end)
+        end
+        Btn("OK", -108, true); Btn("Cancel", -12, false)
+    end
+    ask.fn = fn
+    ask.t:SetText(text)
+    ask.eb:SetText("")
+    ask:Show()
+    ask.eb:SetFocus()
 end
 local function WithName(fname, verb, ch)
     return function() Ask(verb .. " (" .. ch .. "): player name", function(who)

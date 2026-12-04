@@ -1,3 +1,7 @@
+## Free Chat 0.5.1
+
+- **Fixed**: 0.5.0 broke the game's dialogs and then the Escape menu, the spellbook and the action bars ("FreeChat tried to call the protected function...", ForceQuit / EquipPendingItem refused). The channel list now asks for names in its own small box and no longer touches the game's dialogs.
+
 ## Free Chat 0.5.0
 
 - **Channel list** (Layout page): join a channel (with its password), leave one, see which windows show it ("in no window" in red), and run the channels you own or moderate from a Manage menu: invite, password, announcements, owner, moderators, kick, ban, unban. Player names with a space work. The list follows joins and leaves made anywhere.
