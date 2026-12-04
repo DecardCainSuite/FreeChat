@@ -57,6 +57,12 @@ A thin bar on top of the window that shows loot: **gold per hour**, **XP per hou
 
 Chat, Combat, Guild, Gains and Whispers: as tabs of one window, or as separate windows placed for your screen size. Free Chat asks once; `/fchat setup` asks again.
 
+## Channel list
+
+- Join a channel (with its password), leave it, see which windows show it.
+- Run the channels you own or moderate from a menu: invite, password, announcements, owner, moderators, kick, ban, unban (names with a space work).
+- Choose which window shows each channel on the Channels grid.
+
 ## Safe with the game
 
 Free Chat never replaces a function of the game's chat and never reads or changes a message the game keeps secret (encounters, challenge modes, PvP matches): those pass through untouched.
