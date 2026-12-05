@@ -1,7 +1,7 @@
 <p align="center"><img src="curseforge/images/FreeChat-logo-400.png" width="120" alt="Free Chat logo"></p>
 <h1 align="center">Free Chat</h1>
 <p align="center">Chat that knows your game: a Gains tab with gold and XP per hour, a reply bar for whispers, clickable links, copy, mentions, a roll tracker and ready-made chat windows.</p>
-<p align="center">version <b>0.5.0</b> · WoW Forever (1.60.1) · <code>/fchat</code></p>
+<p align="center">version <b>0.5.1</b> · WoW Forever (1.60.1) · <code>/fchat</code></p>
 
 
 The game's own chat, made easier to read and to answer, for WoW Forever. Free Chat keeps Blizzard's chat windows (Edit Mode, the combat log and other addons keep working) and adds what they lack.
