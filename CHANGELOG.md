@@ -1,6 +1,8 @@
 ## Free Chat 0.5.2
 
 - **Channels page**: the window names above the squares are written on a slant, so every name can be read and the columns keep their width.
+- **Channels page in the game's order**: the kinds of messages are grouped and named as in the game's chat settings (Player messages, Combat, Player vs. Player, Other, Creature messages), one row each (Party and Party leader apart...), and the kinds this client adds (guild Discord chat...) are read from the game.
+- **Setup wizard**: every kind of message gets a window, the newer ones included (voice transcription, target icons, ping, appearance collection, this client's own kinds).
 - **Typing box**: the text now starts right after the short channel label ("1. GENERAL") instead of where the game's full channel name would end.
 - **Battle.net whispers**: the label shows your friend's name instead of a code ("TO |KS23|K").
 - **Hidden values**: the inbox's "away" check and the session gold count skip a value the game hides instead of erroring.

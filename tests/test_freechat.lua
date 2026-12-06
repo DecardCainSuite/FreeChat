@@ -322,6 +322,10 @@ do
     local found
     for _, rr in ipairs(rows) do if rr[1] == "CH:Trade" then found = rr end end
     eq("channel row inserted", found and found[4], "Trade")
+    do local hs, party = {}, nil; for _, rr in ipairs(rows) do if rr[1] == "h" then hs[#hs + 1] = rr[2] end; if rr[1] == "PARTY_LEADER" then party = rr end end
+       eq("sections like the game", table.concat(hs, "|"), "Player messages|Channels|Combat|Player vs. Player|Other|Creature messages")
+       eq("party leader row", party and party[2], "Party leader") end
+    do local wg = ns.WizardGroups(); local n = 0; for _ in pairs(wg) do n = n + 1 end; eq("wizard windows", n, 4) end
     local map, warn = ns.ChannelMap({ { "SAY", "Say", { "SAY" } }, { "LOOT", "Loot", { "LOOT" } }, { "GUILD", "Guild", { "GUILD" } } },
         { { g = { SAY = true, GUILD = true } }, { g = { GUILD = true } } },
         function(w, row) return w.g[row[3][1]] or false end)

@@ -16,12 +16,34 @@ ns.WINDOW_GROUPS = {
     Chat = { "SAY", "YELL", "EMOTE", "TEXT_EMOTE", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING",
              "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER", "SYSTEM", "ERRORS", "IGNORED", "CHANNEL", "MONSTER_SAY",
              "MONSTER_YELL", "MONSTER_EMOTE", "MONSTER_WHISPER", "MONSTER_BOSS_EMOTE", "MONSTER_BOSS_WHISPER",
-             "BG_HORDE", "BG_ALLIANCE", "BG_NEUTRAL", "AFK", "DND" },
+             "BG_HORDE", "BG_ALLIANCE", "BG_NEUTRAL", "AFK", "DND", "VOICE_TEXT", "TARGETICONS", "PING" },
     Guild = { "GUILD", "OFFICER", "GUILD_ACHIEVEMENT" },
     Gains = { "LOOT", "MONEY", "CURRENCY", "COMBAT_XP_GAIN", "COMBAT_HONOR_GAIN", "COMBAT_FACTION_CHANGE", "SKILL",
-              "TRADESKILLS", "ACHIEVEMENT", "COMBAT_MISC_INFO", "PET_INFO", "OPENING" },
+              "TRADESKILLS", "ACHIEVEMENT", "COMBAT_MISC_INFO", "PET_INFO", "OPENING", "TRANSMOGRIFICATION" },
     Whispers = { "WHISPER", "WHISPER_INFORM", "BN_WHISPER", "BN_WHISPER_INFORM", "BN_INLINE_TOAST_ALERT" },
 }
+
+-- 0.5.2: the wizard's groups plus every kind the client lists in its chat settings and we did not place
+-- (this client's own kinds, as its guild Discord chat): guild kinds go to Guild, the rest to Chat
+function ns.WizardGroups()
+    local out, placed = {}, {}
+    for name, list in pairs(ns.WINDOW_GROUPS) do
+        out[name] = {}
+        for _, g in ipairs(list) do out[name][#out[name] + 1] = g; placed[g] = true end
+    end
+    for _, sec in ipairs(ns.CHAT_SECTIONS or {}) do
+        if sec[2] and ns.SectionTypes then
+            for _, t in ipairs(ns.SectionTypes(sec)) do
+                if not placed[t] then
+                    placed[t] = true
+                    local into = t:find("^GUILD") and "Guild" or "Chat"
+                    out[into][#out[into] + 1] = t
+                end
+            end
+        end
+    end
+    return out
+end
 
 -- ------------------------------------------------------------ the game's functions, old or new names
 local function Call(obj, method, globalName, utilName, ...)
@@ -116,7 +138,8 @@ local function CreateWindows()
             end
         end
     end
-    for name, cf in pairs(frames) do SetGroups(cf, ns.WINDOW_GROUPS[name]) end
+    local groups = ns.WizardGroups()
+    for name, cf in pairs(frames) do SetGroups(cf, groups[name]) end
     -- channels: world channels in Chat, communities in Guild
     for _, ch in ipairs(JoinedChannels()) do
         if ch.community then

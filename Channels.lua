@@ -10,40 +10,77 @@ local UI = LibStub("LibFreeUI-1.0")
 local C = UI.C
 
 -- rows: { key, label, groups } ; a header row has no groups
-ns.CHANNEL_ROWS = {
-    { "h", "Talk" },
-    { "SAY", "Say", { "SAY" } }, { "YELL", "Yell", { "YELL" } }, { "EMOTE", "Emotes", { "EMOTE", "TEXT_EMOTE" } },
-    { "PARTY", "Party", { "PARTY", "PARTY_LEADER" } }, { "RAID", "Raid", { "RAID", "RAID_LEADER" } },
-    { "RAID_WARNING", "Raid warning", { "RAID_WARNING" } }, { "INSTANCE", "Instance", { "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER" } },
-    { "h", "Guild" },
-    { "GUILD", "Guild", { "GUILD" } }, { "OFFICER", "Officers", { "OFFICER" } }, { "GUILD_ACHIEVEMENT", "Guild achievements", { "GUILD_ACHIEVEMENT" } },
-    { "h", "Private" },
-    { "WHISPER", "Whispers", { "WHISPER" } }, { "BN_WHISPER", "Battle.net", { "BN_WHISPER" } }, { "AFK", "Away replies", { "AFK", "DND" } },
-    { "h", "Channels" },
-    -- the joined channels are inserted here
-    { "h", "Gains" },
-    { "LOOT", "Loot", { "LOOT" } }, { "MONEY", "Money", { "MONEY" } }, { "CURRENCY", "Currencies", { "CURRENCY" } },
-    { "COMBAT_XP_GAIN", "Experience", { "COMBAT_XP_GAIN" } }, { "COMBAT_FACTION_CHANGE", "Reputation", { "COMBAT_FACTION_CHANGE" } },
-    { "SKILL", "Skills", { "SKILL", "TRADESKILLS" } },
-    { "h", "Other" },
-    { "MONSTER", "Creatures speak", { "MONSTER_SAY", "MONSTER_YELL", "MONSTER_EMOTE", "MONSTER_WHISPER" } },
-    { "BOSS", "Boss emotes", { "MONSTER_BOSS_EMOTE", "MONSTER_BOSS_WHISPER" } },
-    { "SYSTEM", "System", { "SYSTEM" } }, { "ERRORS", "Errors", { "ERRORS" } }, { "ACHIEVEMENT", "Achievements", { "ACHIEVEMENT" } },
-    { "CHANNEL", "Channel notices", { "CHANNEL" } }, { "BG", "Battlegrounds", { "BG_HORDE", "BG_ALLIANCE", "BG_NEUTRAL" } },
+-- 0.5.2: the same groups and order as the game's own chat settings (Player messages, Combat, Player vs. Player,
+-- Other, Creature messages). The client's own lists are read when it has them (CHAT_CONFIG_*), so its extra kinds
+-- (guild Discord chat...) appear too; the list below is used otherwise, and for the labels.
+ns.CHAT_LABELS = {
+    SAY = "Say", EMOTE = "Emote", YELL = "Yell", GUILD = "Guild chat", OFFICER = "Officer chat",
+    GUILD_ACHIEVEMENT = "Guild announce", ACHIEVEMENT = "Achievement announce", WHISPER = "Whisper",
+    BN_WHISPER = "Blizzard whispers", PARTY = "Party", PARTY_LEADER = "Party leader", RAID = "Raid",
+    RAID_LEADER = "Raid leader", RAID_WARNING = "Raid warning", INSTANCE_CHAT = "Instance",
+    INSTANCE_CHAT_LEADER = "Instance leader", VOICE_TEXT = "Voice chat transcription", AFK = "Away replies",
+    COMBAT_XP_GAIN = "Experience", COMBAT_HONOR_GAIN = "Honor", COMBAT_FACTION_CHANGE = "Reputation",
+    SKILL = "Skill-ups", LOOT = "Item loot", CURRENCY = "Currency", MONEY = "Money loot", TRADESKILLS = "Tradeskills",
+    OPENING = "Opening", PET_INFO = "Pet info", COMBAT_MISC_INFO = "Misc info",
+    BG_HORDE = "Battleground Horde", BG_ALLIANCE = "Battleground Alliance", BG_NEUTRAL = "Battleground Neutral",
+    SYSTEM = "System messages", ERRORS = "Errors", IGNORED = "Ignored", CHANNEL = "Channel", TARGETICONS = "Target icons",
+    BN_INLINE_TOAST_ALERT = "Blizzard services alerts", PING = "Ping", TRANSMOGRIFICATION = "Appearance collection",
+    MONSTER_SAY = "Say", MONSTER_EMOTE = "Emote", MONSTER_YELL = "Yell", MONSTER_WHISPER = "Whisper",
+    MONSTER_BOSS_EMOTE = "Boss emote", MONSTER_BOSS_WHISPER = "Boss whisper",
 }
--- colour of a row (the game's chat colour of its first group)
-local COLOR_KEY = { EMOTE = "EMOTE", AFK = "AFK", MONSTER = "MONSTER_SAY", BOSS = "MONSTER_BOSS_EMOTE", BG = "BG_SYSTEM_NEUTRAL",
-                    SKILL = "SKILL", CHANNEL = "CHANNEL_NOTICE" }
+ns.CHAT_SECTIONS = {
+    { "Player messages", "CHAT_CONFIG_CHAT_LEFT", { "SAY", "EMOTE", "YELL", "GUILD", "OFFICER", "GUILD_ACHIEVEMENT",
+      "ACHIEVEMENT", "WHISPER", "BN_WHISPER", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING",
+      "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER", "VOICE_TEXT" }, { "AFK" } },
+    { "Channels" },
+    { "Combat", "CHAT_CONFIG_OTHER_COMBAT", { "COMBAT_XP_GAIN", "COMBAT_HONOR_GAIN", "COMBAT_FACTION_CHANGE", "SKILL",
+      "LOOT", "CURRENCY", "MONEY", "TRADESKILLS", "OPENING", "PET_INFO", "COMBAT_MISC_INFO" } },
+    { "Player vs. Player", "CHAT_CONFIG_OTHER_PVP", { "BG_HORDE", "BG_ALLIANCE", "BG_NEUTRAL" } },
+    { "Other", "CHAT_CONFIG_OTHER_SYSTEM", { "SYSTEM", "ERRORS", "IGNORED", "CHANNEL", "TARGETICONS",
+      "BN_INLINE_TOAST_ALERT", "PING", "TRANSMOGRIFICATION" } },
+    { "Creature messages", "CHAT_CONFIG_CHAT_CREATURE_LEFT", { "MONSTER_SAY", "MONSTER_EMOTE", "MONSTER_YELL",
+      "MONSTER_WHISPER", "MONSTER_BOSS_EMOTE", "MONSTER_BOSS_WHISPER" } },
+}
+-- the kinds of one section: the client's list when it has one, else ours (kinds the client does not know left out)
+function ns.SectionTypes(sec)
+    local out, seen = {}, {}
+    local function add(t) if type(t) == "string" and not seen[t] then seen[t] = true; out[#out + 1] = t end end
+    local game = sec[2] and _G[sec[2]]
+    if type(game) == "table" and #game > 0 then
+        for _, v in ipairs(game) do if type(v) == "table" then add(v.type) end end
+    else
+        for _, t in ipairs(sec[3] or {}) do
+            if not ChatTypeGroup or ChatTypeGroup[t] then add(t) end
+        end
+    end
+    for _, t in ipairs(sec[4] or {}) do add(t) end
+    return out
+end
+local function Label(t, sec)
+    if ns.CHAT_LABELS[t] then return ns.CHAT_LABELS[t] end
+    local game = sec[2] and _G[sec[2]]
+    if type(game) == "table" then
+        for _, v in ipairs(game) do if type(v) == "table" and v.type == t and type(v.text) == "string" then return v.text end end
+    end
+    local g = _G[t]
+    if type(g) == "string" and g ~= "" then return g end
+    return (t:lower():gsub("_", " "):gsub("^%l", string.upper))
+end
+-- colour of a row (the game's chat colour of its kind)
+local COLOR_KEY = { AFK = "AFK", BG_HORDE = "BG_SYSTEM_HORDE", BG_ALLIANCE = "BG_SYSTEM_ALLIANCE",
+                    BG_NEUTRAL = "BG_SYSTEM_NEUTRAL", CHANNEL = "CHANNEL_NOTICE" }
 
 -- the rows with the joined channels inserted (pure: channels = list of names)
 function ns.ChannelRows(channels)
     local out = {}
-    for _, r in ipairs(ns.CHANNEL_ROWS) do
-        out[#out + 1] = r
-        if r[1] == "h" and r[2] == "Channels" then
-            for i, name in ipairs(channels or {}) do
+    for _, sec in ipairs(ns.CHAT_SECTIONS) do
+        out[#out + 1] = { "h", sec[1] }
+        if sec[1] == "Channels" then
+            for _, name in ipairs(channels or {}) do
                 out[#out + 1] = { "CH:" .. name, (name:match("^Community:") and "Community" or name), nil, name }
             end
+        else
+            for _, t in ipairs(ns.SectionTypes(sec)) do out[#out + 1] = { t, Label(t, sec), { t } } end
         end
     end
     return out
