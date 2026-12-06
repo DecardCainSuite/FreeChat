@@ -1,5 +1,7 @@
 ## Free Chat 0.5.2
 
+- **Typing box**: the text now starts right after the short channel label ("1. GENERAL") instead of where the game's full channel name would end.
+- **Battle.net whispers**: the label shows your friend's name instead of a code ("TO |KS23|K").
 - **Hidden values**: the inbox's "away" check and the session gold count skip a value the game hides instead of erroring.
 
 ## Free Chat 0.5.1

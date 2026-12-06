@@ -27,6 +27,17 @@ function ns.EditLabel(chatType, target, channelName)
     local s = chatType:lower():gsub("_", " ")
     return (s:gsub("^%l", string.upper))
 end
+-- pure (0.5.2): upper case, but Battle.net name codes (|K...|k) are kept as they are, or they no longer show the name
+function ns.UpperKeep(s)
+    if type(s) ~= "string" then return s end
+    local out, i = {}, 1
+    while true do
+        local a, b = s:find("|K.-|k", i)
+        if not a then out[#out + 1] = s:sub(i):upper(); break end
+        out[#out + 1] = s:sub(i, a - 1):upper(); out[#out + 1] = s:sub(a, b); i = b + 1
+    end
+    return table.concat(out)
+end
 -- text for the counter and whether it is close to the limit
 function ns.EditCounter(text)
     local n = 0
@@ -173,13 +184,20 @@ local function Paint(eb)
     end
     if cfg.label then
         local target = eb.GetAttribute and eb:GetAttribute("tellTarget")
-        local text = locked and "LOCKED" or ns.EditLabel(chatType or "SAY", ns.Str(target), chatType == "CHANNEL" and ChannelName(eb) or nil):upper()
-        f.label:SetText(text)
+        local text = locked and "LOCKED" or ns.EditLabel(chatType or "SAY", ns.Str(target), chatType == "CHANNEL" and ChannelName(eb) or nil)
+        f.label:SetText(ns.UpperKeep(text))
         local lc = (cfg.color == "BOTH" or cfg.color == "LABEL" or locked)
         if lc then f.label:SetTextColor(math.min(1, r + 0.1), math.min(1, g + 0.1), math.min(1, b + 0.1), 1); f.pill:SetVertexColor(r, g, b, 0.16)
         else f.label:SetTextColor(unpack(C.dim)); f.pill:SetVertexColor(1, 1, 1, 0.08) end
         f.label:Show(); f.pill:Show()
-        -- keep the typed text clear of the label (the game's header is hidden but still sets the insets)
+        -- keep the typed text clear of the label: the game's hidden header still sets the left inset from its
+        -- full text ("1. General - Orgrimmar"), so the text started far right of our short label (0.5.2)
+        local w = f.label:GetStringWidth()
+        if eb.SetTextInsets and eb.GetTextInsets and not ns.IsSecret(w) and w then
+            local l, rr, t, bt = eb:GetTextInsets()
+            local want = math.floor(w + 0.5) + 26
+            if not ns.IsSecret(l) and l and math.abs(l - want) > 1 then eb:SetTextInsets(want, rr, t, bt) end
+        end
     else f.label:Hide(); f.pill:Hide() end
     if cfg.counter then
         local text = eb:GetText()

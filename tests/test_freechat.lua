@@ -307,6 +307,8 @@ do
     -- edit box
     eq("label say", ns.EditLabel("SAY"), "Say")
     eq("label whisper", ns.EditLabel("WHISPER", "Megas Magisos-Realm"), "To Megas Magisos")
+    eq("upper keeps bnet code", ns.UpperKeep("To |Kq23|k"), "TO |Kq23|k")
+    eq("upper plain", ns.UpperKeep("1. General"), "1. GENERAL")
     eq("label raid warning", ns.EditLabel("RAID_WARNING"), "Raid warning")
     local c1, near = ns.EditCounter(string.rep("a", 240))
     eq("counter", c1, "240 / 255"); eq("counter near", near, true)
