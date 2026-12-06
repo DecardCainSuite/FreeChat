@@ -1,3 +1,7 @@
+## Free Chat 0.5.2
+
+- **Hidden values**: the inbox's "away" check and the session gold count skip a value the game hides instead of erroring.
+
 ## Free Chat 0.5.1
 
 - **Profiles under your full name**: names have a space on this server and the game gave the first name only, so two characters with the same first name (Decard Exe, Decard Cainn) shared their profile. Each character is now known by its full name and takes over the profile it had (its own copy when it was its old personal profile).

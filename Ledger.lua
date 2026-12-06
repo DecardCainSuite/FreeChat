@@ -81,6 +81,8 @@ end
 local function OnMoney()
     if not S then return end
     local m = GetMoney()
+    if ns.IsSecret(m) then return end   -- a hidden amount: no arithmetic, keep the last known one
+    if ns.IsSecret(lastMoney) then lastMoney = m; return end
     local d = m - (lastMoney or m)
     lastMoney = m
     if d > 0 then S.earned = S.earned + d elseif d < 0 then S.spent = S.spent - d end

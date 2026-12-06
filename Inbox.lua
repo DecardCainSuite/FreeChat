@@ -52,7 +52,8 @@ end
 
 local function Busy()
     if InCombatLockdown() then return "fighting" end
-    if UnitIsAFK and UnitIsAFK("player") then return "away" end
+    local afk = UnitIsAFK and UnitIsAFK("player")
+    if not ns.IsSecret(afk) and afk then return "away" end   -- secret test first
 end
 
 ns.Module("inbox", function()
