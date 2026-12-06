@@ -1,0 +1,27 @@
+[
+ {
+  "file": "images/fchat_1.png",
+  "title": "Free Chat",
+  "text": "The game's own chat, easier to read and quicker to answer. It keeps Blizzard's chat windows: Edit Mode, the combat log and other addons keep working."
+ },
+ {
+  "file": "images/fchat_2.png",
+  "title": "Gains, in short lines",
+  "text": "Loot, XP, reputation, skills and money as one short line each, in any client language."
+ },
+ {
+  "file": "images/fchat_3.png",
+  "title": "Answer in one click",
+  "text": "The last people who whispered you, as buttons above the typing box, with unread counts."
+ },
+ {
+  "file": "images/fchat_4.png",
+  "title": "Names and links",
+  "text": "Hover a name in chat: class, level, guild rank, note, the main they are an alt of. Web addresses become clickable and open a copy box."
+ },
+ {
+  "file": "images/fchat_5.png",
+  "title": "Every message in its window",
+  "text": "One grid, sorted like the game's chat settings: click to show or hide a kind of message in a window."
+ }
+]

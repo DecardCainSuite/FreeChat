@@ -56,8 +56,8 @@
    ]
   },
   {
-   "title": "Know who is talking",
-   "text": "Hover a name in chat: class, level, guild rank, note, the main they are an alt of, and their last lines.",
+   "title": "Names and links",
+   "text": "Hover a name in chat: class, level, guild rank, note, the main they are an alt of. Web addresses become clickable and open a copy box.",
    "bullets": [
     "Names of people you know in class colour inside messages",
     "Web addresses clickable, copied in one click",

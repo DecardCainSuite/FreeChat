@@ -4,11 +4,15 @@ Usage (from the repo root):  python3 curseforge/build_gallery.py
 Reads   curseforge/slides.json  and the logo curseforge/images/<Addon>-logo-400.png
 Writes  curseforge/images/<prefix>_<n>.png  (2048x1024)
 
-Each slide lists screenshot frames. A frame is filled with curseforge/shots/<shot id>.png when that file exists
-(cropped to fit, centred); otherwise it is drawn as a dashed orange placeholder that says what to capture.
-So: take the screenshots in game, name them as the placeholders say, put them in curseforge/shots/, run again.
+Each slide lists screenshot frames. A frame is filled with curseforge/shots/<shot id>.png (or .jpg) when that file
+exists (cropped to fit, centred; a shot much wider or taller than its frame is shown whole instead); otherwise it is
+drawn as a dashed orange placeholder that says what to capture.
+--published: missing screenshots are left out, and a slide with none is skipped (writes curseforge/gallery.json with
+the slides kept, for the description's gallery list).
 """
 import json, os, sys, base64, html, asyncio
+from PIL import Image
+PUBLISHED = "--published" in sys.argv
 from playwright.async_api import async_playwright
 
 ROOT = os.getcwd()
@@ -17,8 +21,14 @@ data = json.load(open(os.path.join(CF, "slides.json"), encoding="utf-8"))
 ADDON, NAME, PREFIX = data["addon"], data["name"], data["prefix"]
 
 def b64(path):
+    mime = "image/jpeg" if path.lower().endswith((".jpg", ".jpeg")) else "image/png"
     with open(path, "rb") as f:
-        return "data:image/png;base64," + base64.b64encode(f.read()).decode()
+        return "data:" + mime + ";base64," + base64.b64encode(f.read()).decode()
+
+def shot_path(sid):
+    for ext in (".png", ".jpg"):
+        p = os.path.join(CF, "shots", sid + ext)
+        if os.path.exists(p): return p
 
 LOGO = b64(os.path.join(CF, "images", f"{ADDON}-logo-400.png"))
 
@@ -36,9 +46,14 @@ def md(s):
     return out
 
 def frame(shot, w, h):
-    path = os.path.join(CF, "shots", shot["id"] + ".png")
+    path = shot_path(shot["id"])
     style = f"width:{w}px;height:{h}px"
-    if os.path.exists(path):
+    if path:
+        iw, ih = Image.open(path).size
+        r = (iw / ih) / (w / h)
+        if r > 1.12: h = max(60, int(w * ih / iw))      # much wider than the frame: the frame takes its shape
+        elif r < 1 / 1.12: w = max(60, int(h * iw / ih))   # much taller: same
+        style = f"width:{w}px;height:{h}px"
         inner = f'<div class="shot" style="{style};background-image:url({b64(path)})"></div>'
     else:
         inner = (f'<div class="hole" style="{style}"><div class="hl">SCREENSHOT</div>'
@@ -72,7 +87,7 @@ code{font-family:"DejaVu Sans Mono",monospace;font-size:12.5px;color:#ff8a3d;bac
 b{color:#fff}
 .hero .logo{width:72px;height:72px;margin-bottom:18px;border-radius:16px}
 .fr{position:relative}
-.shot{background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.14);
+.shot{background-size:cover;background-repeat:no-repeat;background-color:#0b0c0e;background-position:center;border:1px solid rgba(255,255,255,.14);
  border-radius:8px;box-shadow:0 14px 34px rgba(0,0,0,.55)}
 .hole{border:2px dashed rgba(255,138,61,.85);border-radius:8px;background:rgba(255,138,61,.05);
  display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:18px}
@@ -101,6 +116,13 @@ def page(slide, first):
                 f'<h2>{md(slide["title"])}</h2><p>{md(slide.get("text", ""))}</p><ul>{bullets}</ul></div>')
     return f'<html><head><meta charset="utf-8"><style>{CSS}</style></head><body><div class="halo"></div><div class="top"></div>{left}<div class="right">{frames}</div></body></html>'
 
+if PUBLISHED:
+    kept = []
+    for s in data["slides"]:
+        s = dict(s); s["shots"] = [x for x in s.get("shots", []) if shot_path(x["id"])]
+        if s["shots"]: kept.append(s)
+    data["slides"] = kept
+
 async def main():
     out_dir = os.path.join(CF, "images")
     async with async_playwright() as p:
@@ -113,5 +135,9 @@ async def main():
             await pg.screenshot(path=path)
             print("wrote", os.path.relpath(path, ROOT))
         await b.close()
+    if PUBLISHED:
+        json.dump([{"file": f"images/{PREFIX}_{i}.png", "title": s.get("title", NAME), "text": s.get("text", "")}
+                   for i, s in enumerate(data["slides"], 1)],
+                  open(os.path.join(CF, "gallery.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 asyncio.run(main())
