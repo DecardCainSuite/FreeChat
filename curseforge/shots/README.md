@@ -10,3 +10,4 @@ Take each screenshot in game, crop it to what it shows (any size: it is cropped 
 - `shots/link.png` — A clickable web address and its copy box
 - `shots/mention.png` — A highlighted mention in Guild chat and the message at the top of the screen
 - `shots/rolls.png` — The roll table after a loot roll
+- `shots/channels.png` — Free Chat options, Layout › Channels page

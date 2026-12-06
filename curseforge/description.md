@@ -15,6 +15,7 @@
 3. `images/fchat_3.png` — **Answer in one click** — The last people who whispered you, as buttons above the typing box, with unread counts.
 4. `images/fchat_4.png` — **Know who is talking** — Hover a name in chat: class, level, guild rank, note, the main they are an alt of, and their last lines.
 5. `images/fchat_5.png` — **Mentions and rolls** — Your name, your characters and your own words are highlighted, with a sound and a short message on screen.
+6. `images/fchat_6.png` — **Every message in its window** — One grid, sorted like the game's chat settings: click to show or hide a kind of message in a window.
 
 The slides have dashed frames waiting for screenshots: see `curseforge/shots/README.md`, then run `python3 curseforge/build_gallery.py` from the repo root.
 
@@ -41,6 +42,11 @@ A thin bar on top of the window that shows loot: **gold per hour**, **XP per hou
 - **Reply bar**: the last people who whispered you, as buttons above the typing box, with how many whispers are unread. One click answers, even when the name has a space.
 - **Up / Down** bring back what you sent, kept between sessions.
 
+## Typing box
+
+- Flat box in the colour of the channel you write in, with a short label ("1. GENERAL", "TO Name", Battle.net friends included) and a character counter.
+- The text starts right after the label.
+
 ## Links and copy
 
 - Web addresses (http, www, discord.gg, IP:port, e-mail) become clickable and open a box to copy them.
@@ -61,7 +67,7 @@ Chat, Combat, Guild, Gains and Whispers: as tabs of one window, or as separate w
 
 - Join a channel (with its password), leave it, see which windows show it.
 - Run the channels you own or moderate from a menu: invite, password, announcements, owner, moderators, kick, ban, unban (names with a space work).
-- Choose which window shows each channel on the Channels grid.
+- Choose which window shows each channel and each kind of message on the **Channels** page: grouped and named as in the game's chat settings (Player messages, Combat, Player vs. Player, Other, Creature messages), one column per window, and a warning for what shows nowhere or twice.
 
 ## Safe with the game
 
