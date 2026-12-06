@@ -182,22 +182,67 @@ function ns.BuildChannelsPage(kit, page)
         local half = math.ceil(#rows / 2)
         local splitAt = #rows
         for i = half, #rows do if rows[i][1] == "h" then splitAt = i; break end end
-        -- 0.5.2: window names written downwards, one letter per line, so each column's name can be read
-        local letters, tall = {}, 1
-        for wi = 1, nw do
-            letters[wi] = ns.VerticalName(wins[wi].name, 9)
-            local _, lines = letters[wi]:gsub("\n", "")
-            tall = math.max(tall, lines + 1)
+        -- 0.5.2: window names written on a slant (60 degrees, read from bottom left to top right), so the
+        -- columns keep their width and every name can be read; one letter per line if the client cannot turn text
+        local ANGLE = 60
+        local rad = math.rad(ANGLE)
+        page.fcHeads = page.fcHeads or {}
+        for _, h in ipairs(page.fcHeads) do h:Hide() end
+        local function Head(k)
+            local h = page.fcHeads[k]
+            if not h then
+                h = kit:Text(page, 10, C.muted)
+                if h.SetRotation then
+                    h.fcTurned = pcall(h.SetRotation, h, rad)
+                end
+                if not h.fcTurned and h.CreateAnimationGroup then
+                    local ok = pcall(function()
+                        local ag = h:CreateAnimationGroup()
+                        local rot = ag:CreateAnimation("Rotation")
+                        rot:SetDegrees(ANGLE); rot:SetDuration(0); rot:SetEndDelay(1e9)
+                        if rot.SetOrigin then rot:SetOrigin("BOTTOMLEFT", 0, 0) end
+                        h.fcAnim = ag
+                    end)
+                    h.fcTurned = ok
+                end
+                page.fcHeads[k] = h
+            end
+            UI.SetFont(h, 10); h:SetWordWrap(false)
+            return h
         end
-        local LINE = 11
+        local maxW, used = 0, 0
+        local tall = 18
         local function Column(x0, from, to)
             local y = -48
             for wi = 1, nw do
-                local t = Txt(10); t:SetPoint("BOTTOMLEFT", page, "TOPLEFT", x0 + LABEL + (wi - 1) * COL, y - tall * LINE)
-                t:SetWidth(COL - 2); t:SetJustifyH("CENTER"); t:SetJustifyV("BOTTOM"); t:SetSpacing(0)
-                t:SetText(letters[wi]); t:SetTextColor(unpack(C.muted))
+                used = used + 1
+                local t = Head(used)
+                t:ClearAllPoints(); t:SetTextColor(unpack(C.muted))
+                if t.fcTurned then
+                    t:SetJustifyH("LEFT"); t:SetText(wins[wi].name or "")
+                    local w = t:GetStringWidth() or 0
+                    if ns.IsSecret(w) then w = 60 end
+                    t:SetWidth(math.ceil(w) + 2)
+                    maxW = math.max(maxW, w)
+                    tall = math.max(tall, math.ceil(math.max(maxW, 30) * math.sin(rad)) + 6)
+                else
+                    t:SetJustifyH("CENTER"); t:SetJustifyV("BOTTOM"); t:SetWidth(COL - 2)
+                    local v = ns.VerticalName(wins[wi].name, 9)
+                    t:SetText(v)
+                    local _, lines = v:gsub("\n", "")
+                    tall = math.max(tall, (lines + 1) * 11)
+                end
+                t:Show()
+                if t.fcAnim then t.fcAnim:Play() end
             end
-            y = y - tall * LINE - 6
+            -- place them once the tallest name is known (same band for both halves)
+            for k = used - nw + 1, used do
+                local t, wi = page.fcHeads[k], k - (used - nw)
+                local x = x0 + LABEL + (wi - 1) * COL
+                if t.fcTurned then t:SetPoint("BOTTOMLEFT", page, "TOPLEFT", x + math.floor(COL / 2) - 3, y - tall)
+                else t:SetPoint("BOTTOMLEFT", page, "TOPLEFT", x, y - tall) end
+            end
+            y = y - tall - 6
             for i = from, to do
                 local r = rows[i]
                 if r[1] == "h" then
