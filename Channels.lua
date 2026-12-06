@@ -122,6 +122,16 @@ local function RowColor(r)
 end
 
 -- ------------------------------------------------------------ the options page
+-- pure (0.5.2): a name written downwards ("Chat" -> "C\nh\na\nt"), at most max letters ("." when cut)
+function ns.VerticalName(name, max)
+    local out = {}
+    for ch in tostring(name or ""):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        if ch ~= " " then out[#out + 1] = ch end
+    end
+    max = max or 9
+    if #out > max then for k = #out, max + 1, -1 do out[k] = nil end; out[max] = "." end
+    return table.concat(out, "\n")
+end
 function ns.BuildChannelsPage(kit, page)
     -- local LX, W = kit.LX, kit.W - 2 * kit.PAD
     local LX, W = 22, kit.W - (kit.NAVW or 0) - 44   -- LibFreeUI 6: the page sits right of the side list
@@ -172,13 +182,22 @@ function ns.BuildChannelsPage(kit, page)
         local half = math.ceil(#rows / 2)
         local splitAt = #rows
         for i = half, #rows do if rows[i][1] == "h" then splitAt = i; break end end
+        -- 0.5.2: window names written downwards, one letter per line, so each column's name can be read
+        local letters, tall = {}, 1
+        for wi = 1, nw do
+            letters[wi] = ns.VerticalName(wins[wi].name, 9)
+            local _, lines = letters[wi]:gsub("\n", "")
+            tall = math.max(tall, lines + 1)
+        end
+        local LINE = 11
         local function Column(x0, from, to)
-            local y = -52
+            local y = -48
             for wi = 1, nw do
-                local t = Txt(11); t:SetPoint("TOPLEFT", page, "TOPLEFT", x0 + LABEL + (wi - 1) * COL, y)
-                t:SetWidth(COL - 2); t:SetJustifyH("CENTER"); t:SetText(wins[wi].name); t:SetTextColor(unpack(C.muted))
+                local t = Txt(10); t:SetPoint("BOTTOMLEFT", page, "TOPLEFT", x0 + LABEL + (wi - 1) * COL, y - tall * LINE)
+                t:SetWidth(COL - 2); t:SetJustifyH("CENTER"); t:SetJustifyV("BOTTOM"); t:SetSpacing(0)
+                t:SetText(letters[wi]); t:SetTextColor(unpack(C.muted))
             end
-            y = y - 18
+            y = y - tall * LINE - 6
             for i = from, to do
                 local r = rows[i]
                 if r[1] == "h" then

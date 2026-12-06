@@ -307,6 +307,8 @@ do
     -- edit box
     eq("label say", ns.EditLabel("SAY"), "Say")
     eq("label whisper", ns.EditLabel("WHISPER", "Megas Magisos-Realm"), "To Megas Magisos")
+    eq("vertical name", ns.VerticalName("Gains", 9), "G\na\ni\nn\ns")
+    eq("vertical cut", ns.VerticalName("Whispers", 4), "W\nh\ni\n.")
     eq("upper keeps bnet code", ns.UpperKeep("To |Kq23|k"), "TO |Kq23|k")
     eq("upper plain", ns.UpperKeep("1. General"), "1. GENERAL")
     eq("label raid warning", ns.EditLabel("RAID_WARNING"), "Raid warning")
