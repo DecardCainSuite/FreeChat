@@ -26,16 +26,31 @@ local KIND_SHORT = {
     Guild = "GU", Officer = "O", Party = "P", ["Party Leader"] = "PL", Raid = "R", ["Raid Leader"] = "RL",
     ["Raid Warning"] = "RW", Instance = "I", ["Instance Leader"] = "IL",
 }
+-- qualifiers in brackets after a channel name: Trade (Local) -> T-L
+local QUAL = { Local = "L" }
 -- style: NONE | NUMBER | SHORT
+-- "[3. Trade - English 2]" -> [T], "[6. Trade (Local) - Orgrimmar]" -> [T-L], "[2. General - Orgrimmar]" -> [G]
+-- (the zone or language after " - " is dropped); a name not in SHORT keeps its number.
 function ns.ShortChannels(text, style)
     if style == "NONE" or type(text) ~= "string" then return text end
-    -- numbered channels: [2. Trade - City] / [2. Trade]
-    text = text:gsub("(|Hchannel:[^|]*|h)%[(%d+)%. ([^%]]-)%](|h)", function(open, num, name, close)
-        if style == "NUMBER" then return open .. "[" .. num .. "]" .. close end
-        local base = name:match("^([^%-]-)%s*%-") or name
+    local function Short(num, name)
+        if style == "NUMBER" then return num end
+        local main = name:match("^(.-)%s+%-%s+.+$") or name      -- drop " - Zone" / " - English 2"
+        local base, qual = main:match("^(.-)%s*%(([^%)]*)%)%s*$")
+        base = base or main
         base = base:gsub("%s+$", "")
-        local s = SHORT[base:gsub("%s", "")] or num
-        return open .. "[" .. s .. "]" .. close
+        local s = SHORT[(base:gsub("%s", ""))]
+        if not s then return num end
+        if qual and qual ~= "" then s = s .. "-" .. (QUAL[qual] or qual:sub(1, 1):upper()) end
+        return s
+    end
+    -- numbered channels, written as channel links by the game
+    text = text:gsub("(|Hchannel:[^|]*|h)%[(%d+)%. ([^%]]-)%](|h)", function(open, num, name, close)
+        return open .. "[" .. Short(num, name) .. "]" .. close
+    end)
+    -- the same without the link (a copied or re-printed line)
+    text = text:gsub("%[(%d+)%. ([^%]]-)%]", function(num, name)
+        return "[" .. Short(num, name) .. "]"
     end)
     -- guild, party, raid... (the game writes them as channel links too)
     text = text:gsub("(|Hchannel:[^|]*|h)%[([%a ]+)%](|h)", function(open, kind, close)
