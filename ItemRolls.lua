@@ -10,7 +10,8 @@ local C = UI.C
 local W, PAD = 300, 8
 local TOP_H, ICON, BTN = 84, 44, 28
 local NAME_W = 168                       -- the item name field, between the icon and the buttons
-local HEAD_H, ROW_H, ROWS, BAR_H = 24, 18, 6, 4
+local HEAD_H, ROW_H, BAR_H = 24, 18, 4
+local VISIBLE = 5                        -- rows shown without scrolling; more rows scroll (in a raid)
 local SHOW_AFTER = 8                     -- seconds a window stays after the game closed its roll
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local ICONS = {
@@ -119,6 +120,23 @@ local function Button(parent, tex, x, y, kind)
     return b
 end
 
+-- one row of the rolls list, made the first time it is needed (rows are reused, never rebuilt)
+local function MakeRow(content, i)
+    local row = CreateFrame("Frame", nil, content)
+    row:SetHeight(ROW_H); row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H); row:SetPoint("RIGHT", 0, 0)
+    row.hl = row:CreateTexture(nil, "BACKGROUND"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.8, 0.2, 0.22); row.hl:Hide()
+    row.kindIcon = row:CreateTexture(nil, "ARTWORK"); row.kindIcon:SetSize(14, 14); row.kindIcon:SetPoint("LEFT", PAD, 0)
+    row.classIcon = row:CreateTexture(nil, "ARTWORK"); row.classIcon:SetSize(14, 14); row.classIcon:SetPoint("LEFT", 28, 0)
+    row.classIcon:SetTexture(CLASS_TEX)
+    row.score = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.score, 12)
+    row.score:SetPoint("LEFT", 48, 0); row.score:SetWidth(30); row.score:SetJustifyH("RIGHT")
+    row.name = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.name, 12)
+    row.name:SetPoint("LEFT", 88, 0); row.name:SetPoint("RIGHT", -92, 0); row.name:SetJustifyH("LEFT"); row.name:SetWordWrap(false)
+    row.spec = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.spec, 11)
+    row.spec:SetPoint("RIGHT", -PAD, 0); row.spec:SetJustifyH("RIGHT")
+    return row
+end
+
 local function Make(id)
     local f = Panel(UIParent, "FreeChatItemRoll" .. id)
     f:SetSize(W, TOP_H); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true)
@@ -162,25 +180,22 @@ local function Make(id)
     f.results = Panel(f)
     f.results:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(TOP_H + 4))
     f.results:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(TOP_H + 4))
-    f.results:SetHeight(HEAD_H + ROWS * ROW_H + 6)
     f.head = f.results:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.head, 12)
     f.head:SetPoint("TOPLEFT", PAD, -7); f.head:SetPoint("RIGHT", -PAD, 0); f.head:SetJustifyH("LEFT"); f.head:SetWordWrap(false)
+    -- the rows sit in a scroll area under the header: it grows to VISIBLE rows, then scrolls
+    f.scroll = CreateFrame("ScrollFrame", nil, f.results)
+    f.scroll:SetPoint("TOPLEFT", 0, -HEAD_H); f.scroll:SetPoint("TOPRIGHT", 0, -HEAD_H)
+    f.scroll:SetHeight(VISIBLE * ROW_H)
+    f.content = CreateFrame("Frame", nil, f.scroll)
+    f.content:SetPoint("TOPLEFT"); f.content:SetSize(W, ROW_H)
+    f.scroll:SetScrollChild(f.content)
+    f.scroll:EnableMouseWheel(true)
+    f.scroll:SetScript("OnMouseWheel", function(self, delta)
+        local max = math.max(0, #(f.rolls or {}) - VISIBLE) * ROW_H
+        local y = self:GetVerticalScroll() - delta * ROW_H
+        self:SetVerticalScroll(math.max(0, math.min(max, y)))
+    end)
     f.rows = {}
-    for i = 1, ROWS do
-        local row = CreateFrame("Frame", nil, f.results)
-        row:SetHeight(ROW_H); row:SetPoint("TOPLEFT", 0, -(HEAD_H + (i - 1) * ROW_H)); row:SetPoint("RIGHT", 0, 0)
-        row.hl = row:CreateTexture(nil, "BACKGROUND"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.8, 0.2, 0.22); row.hl:Hide()
-        row.kindIcon = row:CreateTexture(nil, "ARTWORK"); row.kindIcon:SetSize(14, 14); row.kindIcon:SetPoint("LEFT", PAD, 0)
-        row.classIcon = row:CreateTexture(nil, "ARTWORK"); row.classIcon:SetSize(14, 14); row.classIcon:SetPoint("LEFT", 28, 0)
-        row.classIcon:SetTexture(CLASS_TEX)
-        row.score = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.score, 12)
-        row.score:SetPoint("LEFT", 48, 0); row.score:SetWidth(30); row.score:SetJustifyH("RIGHT")
-        row.name = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.name, 12)
-        row.name:SetPoint("LEFT", 88, 0); row.name:SetPoint("RIGHT", -92, 0); row.name:SetJustifyH("LEFT"); row.name:SetWordWrap(false)
-        row.spec = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.spec, 11)
-        row.spec:SetPoint("RIGHT", -PAD, 0); row.spec:SetJustifyH("RIGHT")
-        f.rows[i] = row
-    end
 
     f:SetScript("OnUpdate", function(self)
         if self.ends then
@@ -194,41 +209,46 @@ local function Make(id)
     return f
 end
 
--- redraw the rolls panel from f.rolls (already in order)
+-- redraw the rolls panel from f.rolls (already in order): one row per roll, the panel grows to VISIBLE rows
 local function Draw(f)
     local list = f.rolls or {}
-    local shown = math.min(#list, ROWS)
-    if shown == 0 then
+    local n = #list
+    local shown = math.min(n, VISIBLE)
+    if n == 0 then
         f.results:Hide(); f:SetHeight(TOP_H)
     else
         f.results:Show()
+        f.results:SetHeight(HEAD_H + shown * ROW_H + 6)
+        f.scroll:SetHeight(shown * ROW_H)
         f:SetHeight(TOP_H + 4 + HEAD_H + shown * ROW_H + 6)
+        f.content:SetHeight(math.max(ROW_H, n * ROW_H))
         if list[1].winner then
             f.head:SetText(list[1].name .. " wins  " .. (list[1].roll or ""))
         else
-            f.head:SetText("Rolls  " .. #list)
+            f.head:SetText("Rolls  " .. n)
         end
         f.head:SetTextColor(unpack(C.text))
+        -- keep the scroll inside the list when rolls go away (a new series)
+        local max = math.max(0, n - VISIBLE) * ROW_H
+        if f.scroll:GetVerticalScroll() > max then f.scroll:SetVerticalScroll(max) end
     end
-    for i, row in ipairs(f.rows) do
-        local r = list[i]
-        if i <= shown and r then
-            row:Show()
-            row.kindIcon:SetTexture(ICONS[r.kind] or ICONS.Need)
-            local cls = r.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[r.class]
-            if r.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[r.class] then
-                row.classIcon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[r.class])); row.classIcon:Show()
-            else row.classIcon:Hide() end
-            row.score:SetText(r.roll or ""); row.score:SetTextColor(unpack(C.text))
-            row.name:SetText(r.name)
-            if cls then row.name:SetTextColor(cls.r, cls.g, cls.b) else row.name:SetTextColor(unpack(C.text)) end
-            row.spec:SetText(r.kind == "Greed" and "Greed" or (r.spec == "off" and "Off spec" or "Main spec"))
-            row.spec:SetTextColor(unpack(C.dim))
-            row.hl:SetShown(r.winner and true or false)
-        else
-            row:Hide()
-        end
+    for i, r in ipairs(list) do
+        local row = f.rows[i] or MakeRow(f.content, i)
+        f.rows[i] = row
+        row:Show()
+        row.kindIcon:SetTexture(ICONS[r.kind] or ICONS.Need)
+        local cls = r.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[r.class]
+        if r.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[r.class] then
+            row.classIcon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[r.class])); row.classIcon:Show()
+        else row.classIcon:Hide() end
+        row.score:SetText(r.roll or ""); row.score:SetTextColor(unpack(C.text))
+        row.name:SetText(r.name)
+        if cls then row.name:SetTextColor(cls.r, cls.g, cls.b) else row.name:SetTextColor(unpack(C.text)) end
+        row.spec:SetText(r.kind == "Greed" and "Greed" or (r.spec == "off" and "Off spec" or "Main spec"))
+        row.spec:SetTextColor(unpack(C.dim))
+        row.hl:SetShown(r.winner and true or false)
     end
+    for i = n + 1, #f.rows do f.rows[i]:Hide() end
     Relayout()
 end
 
