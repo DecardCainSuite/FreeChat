@@ -98,8 +98,10 @@ local function Relayout()
     end
 end
 
-local function Panel(name)
-    local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+-- a panel of a window: its parent is the window, so it shows and hides with it (a panel on UIParent stayed on
+-- screen after its window closed, and the next window's text was drawn over it)
+local function Panel(parent, name)
+    local f = CreateFrame("Frame", name, parent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     if f.SetBackdrop then
         f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
         f:SetBackdropColor(0.07, 0.07, 0.08, 0.95)
@@ -118,25 +120,25 @@ local function Button(parent, tex, x, y, kind)
 end
 
 local function Make(id)
-    local f = Panel("FreeChatItemRoll" .. id)
+    local f = Panel(UIParent, "FreeChatItemRoll" .. id)
     f:SetSize(W, TOP_H); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then f:Hide(); Relayout() end end)
 
     -- top panel: the item
-    f.iconBox = Panel(nil)
+    f.iconBox = Panel(f)
     f.iconBox:SetSize(ICON, ICON); f.iconBox:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -PAD)
     f.icon = f.iconBox:CreateTexture(nil, "ARTWORK")
     f.icon:SetPoint("TOPLEFT", 1, -1); f.icon:SetPoint("BOTTOMRIGHT", -1, 1); f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
-    f.nameBox = Panel(nil)
+    f.nameBox = Panel(f)
     f.nameBox:SetSize(NAME_W, 24)
     f.nameBox:SetPoint("TOPLEFT", f.iconBox, "TOPRIGHT", 6, 0)
     f.name = f.nameBox:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.name, 13)
     f.name:SetPoint("LEFT", 6, 0); f.name:SetPoint("RIGHT", -6, 0); f.name:SetJustifyH("LEFT"); f.name:SetWordWrap(false)
 
     -- the time left: a dark track under the name, the fill shrinks as the roll runs out
-    f.barBg = Panel(nil)
+    f.barBg = Panel(f)
     f.barBg:SetSize(NAME_W, BAR_H)
     f.barBg:SetPoint("TOPLEFT", f.nameBox, "BOTTOMLEFT", 0, -6)
     f.bar = f.barBg:CreateTexture(nil, "ARTWORK"); f.bar:SetColorTexture(unpack(C.accent))
@@ -157,7 +159,7 @@ local function Make(id)
     end
 
     -- the rolls panel, under the top one
-    f.results = Panel(nil)
+    f.results = Panel(f)
     f.results:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(TOP_H + 4))
     f.results:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(TOP_H + 4))
     f.results:SetHeight(HEAD_H + ROWS * ROW_H + 6)
