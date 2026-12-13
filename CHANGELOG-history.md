@@ -2,6 +2,16 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free Chat 0.7.0
+
+- **Item rolls**: a window for each item you can roll on, opened by the game with Need, Greed and Pass buttons, a timer, the list of who rolled what (winner first), and the chat lines about the item. Drag a window anywhere; its place is remembered. Hover the item's icon or name for its tooltip, and hold Shift to compare it with what you wear. Right-click a window to close it. Option in Chat > Rolls and whispers, with a choice to hide the game's own roll windows.
+- **Short channel names**: say and yell lines get [S] and [Y]; Guild is [GU] and Services [SV], so every short name is different.
+- **Whispers**: Tab and Shift+Tab in a whisper box turn through the people on the reply bar, newest first, instead of always going back to the last one. The reply bar sits under the typing box, so it no longer covers the last chat lines.
+
+- **Item rolls**: a window for each item you can roll on, opened by the game with Need, Greed and Pass buttons, a timer, and the chat lines about the item (who picked what, the winner). Option in Chat > Rolls and whispers.
+- **Short channel names**: say and yell lines get [S] and [Y]; Guild is [GU] and Services [SV], so every short name is different.
+- **Whispers**: Tab and Shift+Tab in a whisper box turn through the people on the reply bar, newest first, instead of always going back to the last one. The reply bar sits under the typing box, so it no longer covers the last chat lines.
+
 ## Free Chat 0.5.2
 
 - **Channels page**: the window names above the squares are written on a slant, so every name can be read and the columns keep their width.
