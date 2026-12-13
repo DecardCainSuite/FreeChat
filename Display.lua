@@ -22,10 +22,19 @@ local SHORT = {
     General = "G", Trade = "T", LocalDefense = "LD", WorldDefense = "WD", LookingForGroup = "LFG",
     GuildRecruitment = "GR", Services = "S", Newcomers = "N",
 }
+-- 0.6.2: the kinds use the game's own chat commands (/g, /y, /s...), so no kind can be confused with a
+-- named channel: General is [G], Guild is [/g]. Say and yell lines carry their label at the start.
 local KIND_SHORT = {
-    Guild = "G", Officer = "O", Party = "P", ["Party Leader"] = "PL", Raid = "R", ["Raid Leader"] = "RL",
-    ["Raid Warning"] = "RW", Instance = "I", ["Instance Leader"] = "IL",
+    Guild = "/g", Officer = "/o", Party = "/p", ["Party Leader"] = "/pl", Raid = "/r", ["Raid Leader"] = "/rl",
+    ["Raid Warning"] = "/rw", Instance = "/i", ["Instance Leader"] = "/il",
 }
+-- says and yells: the line starts with the speaker's link, then " says:" / " yells:"
+local SPEECH_SHORT = { says = "/s", yells = "/y" }
+local function SpeechLabel(text)
+    local link, verb = text:match("^(|Hplayer:.-|h%b[]|h) (%a+):")
+    if link and SPEECH_SHORT[verb] then return "[" .. SPEECH_SHORT[verb] .. "] " .. text end
+    return text
+end
 -- style: NONE | NUMBER | SHORT
 function ns.ShortChannels(text, style)
     if style == "NONE" or type(text) ~= "string" then return text end
@@ -42,6 +51,7 @@ function ns.ShortChannels(text, style)
         local s = KIND_SHORT[kind]
         if s then return open .. "[" .. s .. "]" .. close end
     end)
+    if style == "SHORT" then text = SpeechLabel(text) end
     return text
 end
 

@@ -1,3 +1,7 @@
+## Free Chat 0.6.2
+
+- **Short channel labels** (text drawn by Free Chat): the kinds use the game's chat commands, so no label is shared: Guild is `[/g]`, Officer `[/o]`, Party `[/p]`, Raid `[/r]`, Instance `[/i]` (leaders: `/pl`, `/rl`, `/rw`, `/il`); General stays `[G]`. Says and yells start with `[/s]` or `[/y]`.
+
 ## Free Chat 0.6.1
 
 - **Whispers**: Tab and Shift+Tab in a whisper box turn through the people on the reply bar, newest first, instead of always going back to the last one. The reply bar sits under the typing box, so it no longer covers the last chat lines.
