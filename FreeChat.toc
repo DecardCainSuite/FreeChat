@@ -28,6 +28,7 @@ Links.lua
 Copy.lua
 Mentions.lua
 Rolls.lua
+ItemRolls.lua
 History.lua
 Reply.lua
 Names.lua
