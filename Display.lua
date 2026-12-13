@@ -20,10 +20,10 @@ local LFM = LibStub("LibFreeMedia-1.0", true)
 -- ------------------------------------------------------------ pure helpers (tested)
 local SHORT = {
     General = "G", Trade = "T", LocalDefense = "LD", WorldDefense = "WD", LookingForGroup = "LFG",
-    GuildRecruitment = "GR", Services = "S", Newcomers = "N",
+    GuildRecruitment = "GR", Services = "SV", Newcomers = "N",
 }
 local KIND_SHORT = {
-    Guild = "G", Officer = "O", Party = "P", ["Party Leader"] = "PL", Raid = "R", ["Raid Leader"] = "RL",
+    Guild = "GU", Officer = "O", Party = "P", ["Party Leader"] = "PL", Raid = "R", ["Raid Leader"] = "RL",
     ["Raid Warning"] = "RW", Instance = "I", ["Instance Leader"] = "IL",
 }
 -- style: NONE | NUMBER | SHORT
@@ -44,6 +44,18 @@ function ns.ShortChannels(text, style)
     end)
     return text
 end
+
+-- Say and yell lines have no [channel] in the game's text: with the short names on, they get [S] and [Y] in front.
+-- Every short name is unique: S Say, Y Yell, SV Services, G General, GU Guild, P Party, PL Party leader, R Raid...
+local function SayTag(tag)
+    return function(ctx)
+        local p = ns.P().display
+        if not (p.on and p.channels == "SHORT") or type(ctx.msg) ~= "string" then return end
+        ctx.msg = "[" .. tag .. "] " .. ctx.msg
+    end
+end
+ns.AddRewriter({ "CHAT_MSG_SAY" }, SayTag("S"), 90)
+ns.AddRewriter({ "CHAT_MSG_YELL" }, SayTag("Y"), 90)
 
 -- the name of the addon that printed a line, from a debug stack (Interface/AddOns/<Name>/...)
 function ns.AddonFromStack(stack)
