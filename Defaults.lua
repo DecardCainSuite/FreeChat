@@ -105,6 +105,7 @@ ns.DEFAULTS = {
     wheelJumps = true,         -- Shift+wheel = top / bottom, Ctrl+wheel = one page
     itemIcons = true,          -- small item icon before item links
     raidIcons = true,          -- {star}, {skull}, {rt1}... become icons in every channel
+    nativeShort = true,        -- short channel names in the game's own windows: [T] [G] [S] [Y] [GU] (not when Free Chat draws the text)
     inviteLinks = true,        -- [Invite] after a whisper that asks for one
     inviteWords = "inv, invite, 1",
     sounds = { whisper = false, guild = false, officer = false, party = false, raid = false, instance = false },

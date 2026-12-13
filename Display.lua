@@ -64,8 +64,7 @@ end
 -- Every short name is unique: S Say, Y Yell, SV Services, G General, GU Guild, P Party, PL Party leader, R Raid...
 local function SayTag(tag)
     return function(ctx)
-        local p = ns.P().display
-        if not (p.on and p.channels == "SHORT") or type(ctx.msg) ~= "string" then return end
+        if not ns.P().nativeShort or type(ctx.msg) ~= "string" then return end
         ctx.msg = "[" .. tag .. "] " .. ctx.msg
     end
 end
@@ -350,3 +349,28 @@ ns.Module("display", function()
     end)
     ns.OnSetting(function() ns.Safe("display", ns.ApplyDisplay) end)
 end)
+
+-- ------------------------------------------------------------ short names in the game's own windows
+-- The channel prefix ("[3. Trade]") is written by the game before the line reaches AddMessage, and a message filter
+-- cannot change it. So each chat window's AddMessage is wrapped (a pre-hook, as the chat addons Prat and Chatter do):
+-- the text is shortened, then the game's own function is called with the same arguments. Only when the switch is on
+-- and Free Chat is not drawing the text itself (then our text does the shortening). Secret lines pass untouched.
+local nativeWrapped = setmetatable({}, { __mode = "k" })
+local function WrapAdd(cf)
+    if nativeWrapped[cf] or type(cf.AddMessage) ~= "function" then return end
+    nativeWrapped[cf] = true
+    local orig = cf.AddMessage
+    cf.AddMessage = function(self, text, ...)
+        local p = ns.P()
+        if p.nativeShort and not p.display.on and type(text) == "string" and not ns.IsSecret(text) then
+            local ok, out = pcall(ns.ShortChannels, text, "SHORT")
+            if ok and type(out) == "string" then text = out end
+        end
+        return orig(self, text, ...)
+    end
+end
+function ns.InstallNativeShort()
+    for _, cf in ipairs(ns.ChatFrames() or {}) do WrapAdd(cf) end
+end
+ns.On("PLAYER_LOGIN", function() ns.Safe("native short", ns.InstallNativeShort) end)
+ns.OnSetting(function() ns.Safe("native short", ns.InstallNativeShort) end)
