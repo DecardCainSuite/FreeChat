@@ -1,67 +1,89 @@
--- Adapted from Need (version 0.9.13, by PXY), MIT licence: see LICENSE-Need.txt. The layout and behaviour are
--- Need's, written again for Free Chat.
--- Free Chat - item rolls: one window per item you can roll on, opened by the game's START_LOOT_ROLL and closed after
--- CANCEL_LOOT_ROLL. Two panels, the way the game's own roll window reads:
---   top: the item (icon with a quality border, name in its quality colour), the time left, and the buttons:
---        Need (dice) and Greed (coin) on the right, Pass beside Need
---   below, once the chat shows the rolls: a header with the leader and his score, then one row per roll, best first:
---        roll type icon, score, name in class colour, Need or Greed, and the winner's row highlighted
--- The rolls come from the chat lines that name the item. Icons are the game's own textures. Nothing is copied
--- from another addon.
+-- Adapted from Need (version 0.9.13, by PXY), MIT licence: see LICENSE-Need.txt. The layout (two panels: the item
+-- on top with the time bar and the Need / Pass / Greed buttons; the rolls below, the winner's row highlighted) and
+-- the way the rolls are read (the game's loot history, updated as the rolls come in) follow Need. The code is
+-- written again for Free Chat.
 
 local ADDON, ns = ...
 local UI = LibStub("LibFreeUI-1.0")
 local C = UI.C
 
-local W = 300
-local PAD = 8
-local TOP_H = 84
-local ICON = 44
-local BTN = 28
-local ROWS = 5
-local ROW_H = 16
-local HEAD_H = 22
-local BAR_H = 4
-local SHOW_AFTER = 8                    -- seconds a window stays after the game closed its roll
-local TEX = {
-    need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
-    greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
-    pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
-    check = "Interface\\RaidFrame\\ReadyCheck-Ready",
+local W, PAD = 300, 8
+local TOP_H, ICON, BTN = 84, 44, 28
+local NAME_W = 168                       -- the item name field, between the icon and the buttons
+local HEAD_H, ROW_H, ROWS, BAR_H = 24, 18, 6, 4
+local SHOW_AFTER = 8                     -- seconds a window stays after the game closed its roll
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+local ICONS = {
+    Need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
+    Greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
+    Pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
 }
-local TYPE = { pass = 0, need = 1, greed = 2 }
-local frames, order = {}, {}            -- rollID -> frame ; rollIDs, oldest first
+local CLASS_TEX = "Interface\\TargetingFrame\\UI-Classes-Circles"
+local frames, order = {}, {}             -- rollID -> frame ; rollIDs, oldest first
 
--- pure: is this chat line about the item (its link is in the text)?
-function ns.ItemRollLineFor(msg, link)
-    if type(msg) ~= "string" or type(link) ~= "string" or link == "" then return false end
-    return msg:find(link, 1, true) ~= nil
+-- pure: the item number of an item link, or nil
+function ns.ItemRollItemID(link)
+    if type(link) ~= "string" then return nil end
+    local id = link:match("item:(%d+)")
+    return id and tonumber(id) or nil
 end
 
--- pure: a chat line as plain text: no colour codes, no link codes (the item name stays), no texture codes
-function ns.ItemRollPlain(msg)
-    if type(msg) ~= "string" then return "" end
-    local s = msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-    s = s:gsub("|H.-|h(.-)|h", "%1")
-    s = s:gsub("|T.-|t", "")
-    return s
+-- pure: the order of the rows: the winner first, then Need main spec, Need off spec, Greed; then the higher roll,
+-- then the name (the same order the game shows them in)
+function ns.ItemRollSort(list)
+    local t = {}
+    for i, r in ipairs(list) do t[i] = r end
+    table.sort(t, function(a, b)
+        if (a.winner == true) ~= (b.winner == true) then return a.winner == true end
+        local ra, rb = a.rank or 9, b.rank or 9
+        if ra ~= rb then return ra < rb end
+        local va, vb = a.roll or -1, b.roll or -1
+        if va ~= vb then return va > vb end
+        return (a.name or "") < (b.name or "")
+    end)
+    return t
 end
 
--- pure: "[Loot]: Greed Roll - 51 for [Item] by Name" -> "Greed", 51, "Name" (nil for any other line)
-function ns.ItemRollParse(plain)
-    if type(plain) ~= "string" then return nil end
-    local kind, roll, name = plain:match("(%a+) Roll %- (%d+) for .- by (.-)%s*$")
-    if not kind then return nil end
-    if kind ~= "Need" and kind ~= "Greed" then return nil end
-    return kind, tonumber(roll), name
+-- a value the game may hide from addons: treat it as missing
+local function Clean(v)
+    if ns.IsSecret(v) then return nil end
+    return v
 end
 
--- pure: "[Loot]: Name won: [Item]" -> "Name" (nil for any other line)
-function ns.ItemRollWinner(plain)
-    if type(plain) ~= "string" then return nil end
-    local name = plain:match(":%s*(.-) won:") or plain:match("^(.-) won:")
-    if not name or name == "" then return nil end
-    return name
+-- the state of a roll as the game gives it: Need main spec, Need off spec, Greed (other states are not shown)
+local function KindOf(state)
+    local S = (Enum and Enum.EncounterLootDropRollState) or {}
+    if state == (S.NeedMainSpec or 0) then return "Need", "main", 0 end
+    if state == (S.NeedOffSpec or 1) then return "Need", "off", 1 end
+    if state == (S.Greed or 3) then return "Greed", nil, 2 end
+    return nil
+end
+
+-- the rolls of one drop, read from the game's loot history (C_LootHistory), in the order of ns.ItemRollSort
+local function RollsFrom(info)
+    local out = {}
+    local list = Clean(info.rollInfos)
+    if type(list) ~= "table" then return out end
+    for _, r in ipairs(list) do
+        if type(r) == "table" then
+            local name = Clean(r.playerName)
+            if type(name) == "string" and name ~= "" then
+                name = name:match("^([^%-]+)") or name          -- drop the realm
+                local kind, spec, rank = KindOf(Clean(r.state))
+                if kind then
+                    local class = Clean(r.playerClass)
+                    local roll = Clean(r.roll)
+                    out[#out + 1] = {
+                        name = name, kind = kind, spec = spec, rank = rank,
+                        class = type(class) == "string" and class or nil,
+                        roll = type(roll) == "number" and roll or nil,
+                        winner = Clean(r.isWinner) == true,
+                    }
+                end
+            end
+        end
+    end
+    return ns.ItemRollSort(out)
 end
 
 local function Relayout()
@@ -76,75 +98,85 @@ local function Relayout()
     end
 end
 
-local function Border(parent, col)
-    local t = {}
-    local function edge(point1, point2, w, h)
-        local e = parent:CreateTexture(nil, "OVERLAY"); e:SetColorTexture(unpack(col))
-        e:SetPoint(point1); e:SetPoint(point2); if w then e:SetWidth(w) end; if h then e:SetHeight(h) end
-        t[#t + 1] = e
+local function Panel(name)
+    local f = CreateFrame("Frame", name, UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    if f.SetBackdrop then
+        f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        f:SetBackdropColor(0.07, 0.07, 0.08, 0.95)
+        f:SetBackdropBorderColor(0, 0, 0, 1)
     end
-    edge("TOPLEFT", "TOPRIGHT", nil, 2); edge("BOTTOMLEFT", "BOTTOMRIGHT", nil, 2)
-    edge("TOPLEFT", "BOTTOMLEFT", 2); edge("TOPRIGHT", "BOTTOMRIGHT", 2)
-    return t
+    return f
 end
 
-local function IconButton(parent, texture, x, y, rollType)
+local function Button(parent, tex, x, y, kind)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(BTN, BTN); b:SetPoint("TOPLEFT", x, y)
-    b.tex = b:CreateTexture(nil, "ARTWORK"); b.tex:SetAllPoints(); b.tex:SetTexture(texture)
+    b.tex = b:CreateTexture(nil, "ARTWORK"); b.tex:SetAllPoints(); b.tex:SetTexture(tex)
     local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.12)
-    b.rollType = rollType
+    b.kind = kind
     return b
 end
 
 local function Make(id)
-    local f = CreateFrame("Frame", "FreeChatItemRoll" .. id, UIParent)
+    local f = Panel("FreeChatItemRoll" .. id)
     f:SetSize(W, TOP_H); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then f:Hide(); Relayout() end end)
 
-    local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.07, 0.07, 0.08, 0.95)
+    -- top panel: the item
+    f.iconBox = Panel(nil)
+    f.iconBox:SetSize(ICON, ICON); f.iconBox:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -PAD)
+    f.icon = f.iconBox:CreateTexture(nil, "ARTWORK")
+    f.icon:SetPoint("TOPLEFT", 1, -1); f.icon:SetPoint("BOTTOMRIGHT", -1, 1); f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 
-    -- top: item
-    f.iconBox = CreateFrame("Frame", nil, f); f.iconBox:SetSize(ICON, ICON); f.iconBox:SetPoint("TOPLEFT", PAD, -PAD)
-    f.icon = f.iconBox:CreateTexture(nil, "ARTWORK"); f.icon:SetAllPoints(); f.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    f.iconBorder = Border(f.iconBox, { 0.5, 0.5, 0.5, 1 })
-    f.nameBox = CreateFrame("Frame", nil, f)
-    f.nameBox:SetPoint("TOPLEFT", f.iconBox, "TOPRIGHT", 6, 0); f.nameBox:SetSize(W - ICON - 3 * BTN - 40, 24)
-    local nbg = f.nameBox:CreateTexture(nil, "BACKGROUND"); nbg:SetAllPoints(); nbg:SetColorTexture(0.02, 0.02, 0.03, 1)
+    f.nameBox = Panel(nil)
+    f.nameBox:SetSize(NAME_W, 24)
+    f.nameBox:SetPoint("TOPLEFT", f.iconBox, "TOPRIGHT", 6, 0)
     f.name = f.nameBox:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.name, 13)
     f.name:SetPoint("LEFT", 6, 0); f.name:SetPoint("RIGHT", -6, 0); f.name:SetJustifyH("LEFT"); f.name:SetWordWrap(false)
-    f.barBg = f:CreateTexture(nil, "ARTWORK"); f.barBg:SetColorTexture(0.02, 0.02, 0.03, 1)
-    f.barBg:SetPoint("TOPLEFT", f.nameBox, "BOTTOMLEFT", 0, -6); f.barBg:SetSize(f.nameBox:GetWidth(), BAR_H)
-    f.bar = f:CreateTexture(nil, "OVERLAY"); f.bar:SetColorTexture(unpack(C.accent))
-    f.bar:SetPoint("TOPLEFT", f.barBg); f.bar:SetHeight(BAR_H)
 
-    -- buttons: Need (dice) top right, Pass beside it, Greed (coin) under Need
-    local right = W - PAD - BTN
-    f.need = IconButton(f, TEX.need, right - BTN - 4, -PAD, TYPE.need)
-    f.pass = IconButton(f, TEX.pass, right, -PAD, TYPE.pass)
-    f.greed = IconButton(f, TEX.greed, right - BTN - 4, -PAD - BTN - 4, TYPE.greed)
-    for _, b in ipairs({ f.need, f.pass, f.greed }) do
+    -- the time left: a dark track under the name, the fill shrinks as the roll runs out
+    f.barBg = Panel(nil)
+    f.barBg:SetSize(NAME_W, BAR_H)
+    f.barBg:SetPoint("TOPLEFT", f.nameBox, "BOTTOMLEFT", 0, -6)
+    f.bar = f.barBg:CreateTexture(nil, "ARTWORK"); f.bar:SetColorTexture(unpack(C.accent))
+    f.bar:SetPoint("TOPLEFT", f.barBg, "TOPLEFT", 1, -1); f.bar:SetHeight(BAR_H - 2)
+
+    -- buttons: Pass on the right, Need (dice) beside it, Greed (coin) under Need
+    local x = W - PAD - BTN
+    f.pass = Button(f, ICONS.Pass, x, -PAD, "Pass")
+    f.need = Button(f, ICONS.Need, x - BTN - 4, -PAD, "Need")
+    f.greed = Button(f, ICONS.Greed, x - BTN - 4, -PAD - BTN - 4, "Greed")
+    for _, b in ipairs({ f.need, f.greed, f.pass }) do
         b:SetScript("OnClick", function(self)
-            if f.rollID then pcall(RollOnLoot, f.rollID, self.rollType) end
+            if f.rollID and RollOnLoot then
+                local t = (self.kind == "Need" and 1) or (self.kind == "Greed" and 2) or 0
+                pcall(RollOnLoot, f.rollID, t)
+            end
         end)
     end
 
-    -- below: the rolls
-    f.results = CreateFrame("Frame", nil, f)
-    f.results:SetPoint("TOPLEFT", 0, -(TOP_H + 4)); f.results:SetPoint("TOPRIGHT", 0, -(TOP_H + 4)); f.results:SetHeight(1)
-    local rbg = f.results:CreateTexture(nil, "BACKGROUND"); rbg:SetAllPoints(); rbg:SetColorTexture(0.07, 0.07, 0.08, 0.95)
+    -- the rolls panel, under the top one
+    f.results = Panel(nil)
+    f.results:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(TOP_H + 4))
+    f.results:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(TOP_H + 4))
+    f.results:SetHeight(HEAD_H + ROWS * ROW_H + 6)
     f.head = f.results:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.head, 12)
-    f.head:SetPoint("TOPLEFT", PAD, -6); f.head:SetPoint("RIGHT", -PAD, 0); f.head:SetJustifyH("LEFT"); f.head:SetWordWrap(false)
+    f.head:SetPoint("TOPLEFT", PAD, -7); f.head:SetPoint("RIGHT", -PAD, 0); f.head:SetJustifyH("LEFT"); f.head:SetWordWrap(false)
     f.rows = {}
     for i = 1, ROWS do
         local row = CreateFrame("Frame", nil, f.results)
         row:SetHeight(ROW_H); row:SetPoint("TOPLEFT", 0, -(HEAD_H + (i - 1) * ROW_H)); row:SetPoint("RIGHT", 0, 0)
         row.hl = row:CreateTexture(nil, "BACKGROUND"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.8, 0.2, 0.22); row.hl:Hide()
-        row.icon = row:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(12, 12); row.icon:SetPoint("LEFT", PAD, 0)
-        row.score = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.score, 12); row.score:SetPoint("LEFT", 30, 0); row.score:SetWidth(28); row.score:SetJustifyH("RIGHT")
-        row.name = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.name, 12); row.name:SetPoint("LEFT", 66, 0); row.name:SetPoint("RIGHT", -70, 0); row.name:SetJustifyH("LEFT"); row.name:SetWordWrap(false)
-        row.status = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.status, 11); row.status:SetPoint("RIGHT", -PAD, 0); row.status:SetJustifyH("RIGHT")
+        row.kindIcon = row:CreateTexture(nil, "ARTWORK"); row.kindIcon:SetSize(14, 14); row.kindIcon:SetPoint("LEFT", PAD, 0)
+        row.classIcon = row:CreateTexture(nil, "ARTWORK"); row.classIcon:SetSize(14, 14); row.classIcon:SetPoint("LEFT", 28, 0)
+        row.classIcon:SetTexture(CLASS_TEX)
+        row.score = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.score, 12)
+        row.score:SetPoint("LEFT", 48, 0); row.score:SetWidth(30); row.score:SetJustifyH("RIGHT")
+        row.name = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.name, 12)
+        row.name:SetPoint("LEFT", 88, 0); row.name:SetPoint("RIGHT", -92, 0); row.name:SetJustifyH("LEFT"); row.name:SetWordWrap(false)
+        row.spec = row:CreateFontString(nil, "OVERLAY"); UI.SetFont(row.spec, 11)
+        row.spec:SetPoint("RIGHT", -PAD, 0); row.spec:SetJustifyH("RIGHT")
         f.rows[i] = row
     end
 
@@ -152,7 +184,7 @@ local function Make(id)
         if self.ends then
             local left = self.ends - GetTime()
             if left <= 0 then self.ends = nil; self.bar:SetWidth(0.01)
-            else self.bar:SetWidth(math.max(0.01, f.barBg:GetWidth() * left / (self.total or 60))) end
+            else self.bar:SetWidth(math.max(0.01, (NAME_W - 2) * left / (self.total or 60))) end
         end
         if self.hideAt and GetTime() >= self.hideAt then self.hideAt = nil; self:Hide(); Relayout() end
     end)
@@ -160,24 +192,19 @@ local function Make(id)
     return f
 end
 
--- redraw the rolls panel from f.rolls (sorted: best first) and f.winner
+-- redraw the rolls panel from f.rolls (already in order)
 local function Draw(f)
     local list = f.rolls or {}
-    -- best first: highest roll; ties keep the order they came in
-    table.sort(list, function(a, b) if a.roll ~= b.roll then return a.roll > b.roll end return a.n < b.n end)
     local shown = math.min(#list, ROWS)
     if shown == 0 then
         f.results:Hide(); f:SetHeight(TOP_H)
     else
         f.results:Show()
         f:SetHeight(TOP_H + 4 + HEAD_H + shown * ROW_H + 6)
-        local lead = list[1]
-        if f.winner then
-            local w
-            for _, r in ipairs(list) do if r.name == f.winner then w = r; break end end
-            f.head:SetText(f.winner .. " wins" .. (w and ("  " .. w.roll) or ""))
+        if list[1].winner then
+            f.head:SetText(list[1].name .. " wins  " .. (list[1].roll or ""))
         else
-            f.head:SetText(lead.name .. " leads  " .. lead.roll)
+            f.head:SetText("Rolls  " .. #list)
         end
         f.head:SetTextColor(unpack(C.text))
     end
@@ -185,15 +212,17 @@ local function Draw(f)
         local r = list[i]
         if i <= shown and r then
             row:Show()
-            row.icon:SetTexture(r.kind == "Greed" and TEX.greed or TEX.need)
-            row.score:SetText(r.roll); row.score:SetTextColor(unpack(C.text))
-            local cls = ns.NameInfo and ns.NameInfo(r.name)
-            local col = cls and cls.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[cls.class]
+            row.kindIcon:SetTexture(ICONS[r.kind] or ICONS.Need)
+            local cls = r.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[r.class]
+            if r.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[r.class] then
+                row.classIcon:SetTexCoord(unpack(CLASS_ICON_TCOORDS[r.class])); row.classIcon:Show()
+            else row.classIcon:Hide() end
+            row.score:SetText(r.roll or ""); row.score:SetTextColor(unpack(C.text))
             row.name:SetText(r.name)
-            if col then row.name:SetTextColor(col.r, col.g, col.b) else row.name:SetTextColor(unpack(C.text)) end
-            row.status:SetText(r.kind); row.status:SetTextColor(unpack(C.dim))
-            local won = f.winner and f.winner == r.name
-            row.hl:SetShown(won and true or false)
+            if cls then row.name:SetTextColor(cls.r, cls.g, cls.b) else row.name:SetTextColor(unpack(C.text)) end
+            row.spec:SetText(r.kind == "Greed" and "Greed" or (r.spec == "off" and "Off spec" or "Main spec"))
+            row.spec:SetTextColor(unpack(C.dim))
+            row.hl:SetShown(r.winner and true or false)
         else
             row:Hide()
         end
@@ -214,28 +243,29 @@ local function Show(rollID, rollTime)
         end
     end
     f.rollID = rollID
-    f.rolls = nil; f.winner = nil; f.hideAt = nil
+    f.rolls = nil; f.hideAt = nil; f.enc = nil; f.key = nil
 
     local ok, icon, name, _, quality, _, canNeed, canGreed = pcall(GetLootRollItemInfo, rollID)
     local okL, link = pcall(GetLootRollItemLink, rollID)
     if not (okL and type(link) == "string") then link = nil end
     f.link = link
+    f.itemID = ns.ItemRollItemID(link)
     f.icon:SetTexture(ok and icon or nil)
-    local shown = (ok and type(name) == "string" and name) or ns.ItemRollPlain(link or "")
-    if shown == "" then shown = "Item" end
-    f.name:SetText(shown)
+    f.name:SetText((ok and type(name) == "string" and name) or "Item")
     local col = (ok and type(quality) == "number" and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]) or nil
     local r, g, b = 1, 1, 1
     if col then r, g, b = col.r, col.g, col.b end
     f.name:SetTextColor(r, g, b)
-    for _, t in ipairs(f.iconBorder) do t:SetColorTexture(r, g, b, 1) end
+    if f.iconBox.SetBackdropBorderColor then f.iconBox:SetBackdropBorderColor(r, g, b, 1) end
 
+    -- a button the game refuses for this item stays grey
     f.need:SetEnabled(not (ok and canNeed == false)); f.need:SetAlpha(ok and canNeed == false and 0.35 or 1)
     f.greed:SetEnabled(not (ok and canGreed == false)); f.greed:SetAlpha(ok and canGreed == false and 0.35 or 1)
+
     local ms = tonumber(rollTime)
     f.total = (ms and ms > 0) and ms / 1000 or 60
     f.ends = GetTime() + f.total
-    f.bar:SetWidth(f.barBg:GetWidth())
+    f.bar:SetWidth(NAME_W - 2)
     f:Show()
     Draw(f)
 end
@@ -243,9 +273,29 @@ end
 local function Close(rollID)
     local f = frames[rollID]
     if not f or not f:IsShown() then return end
-    -- the game closes its roll; keep ours a few seconds, for the winner line that may come after
+    -- the game closes its roll; keep ours a few seconds, so the last rolls and the winner can still show
     f.ends = nil; f.bar:SetWidth(0.01)
     f.hideAt = GetTime() + SHOW_AFTER
+end
+
+-- the game's loot history for a drop changed (a roll came in, or the winner is known): read it and show it in the
+-- window of the same item that is open
+local function OnHistory(enc, key)
+    local H = C_LootHistory
+    if not (H and H.GetSortedInfoForDrop) then return end
+    local ok, info = pcall(H.GetSortedInfoForDrop, enc, key)
+    if not ok or type(info) ~= "table" then return end
+    local id = ns.ItemRollItemID(Clean(info.itemHyperlink))
+    if not id then return end
+    for _, rid in ipairs(order) do
+        local f = frames[rid]
+        if f and f:IsShown() and f.itemID == id and (f.enc == nil or (f.enc == enc and f.key == key)) then
+            f.enc, f.key = enc, key
+            f.rolls = RollsFrom(info)
+            Draw(f)
+            return
+        end
+    end
 end
 
 ns.Module("itemrolls", function()
@@ -261,21 +311,8 @@ ns.Module("itemrolls", function()
     ns.On("CANCEL_ALL_LOOT_ROLLS", function()
         for id in pairs(frames) do Close(id) end
     end)
-    ns.On("CHAT_MSG_LOOT", function(_, msg)
-        if not ns.P().itemRolls or type(msg) ~= "string" then return end
-        local plain = ns.ItemRollPlain(msg)
-        for _, id in ipairs(order) do
-            local f = frames[id]
-            if f and f:IsShown() and ns.ItemRollLineFor(msg, f.link) then
-                local kind, roll, name = ns.ItemRollParse(plain)
-                if kind and roll and name then
-                    f.rolls = f.rolls or {}
-                    f.rolls[#f.rolls + 1] = { kind = kind, roll = roll, name = name, n = #f.rolls + 1 }
-                end
-                local winner = ns.ItemRollWinner(plain)
-                if winner then f.winner = winner end
-                Draw(f)
-            end
-        end
+    ns.On("LOOT_HISTORY_UPDATE_DROP", function(_, enc, key)
+        if not ns.P().itemRolls then return end
+        OnHistory(enc, key)
     end)
 end)
