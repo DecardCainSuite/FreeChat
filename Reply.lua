@@ -50,7 +50,11 @@ local function Layout()
     local shown = P.replyBar and box and box:IsVisible() and #people > 0
     if not shown then bar:Hide() return end
     bar:ClearAllPoints()
-    bar:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 4, 2)
+    -- below the typing box, so the buttons never lie over the last chat lines (they did above it, 0.6.0);
+    -- above it only when the box sits at the very bottom of the screen and there is no room under it
+    local bottom = box:GetBottom()
+    if bottom and bottom < 26 then bar:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 4, 2)
+    else bar:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 4, -2) end
     local x = 0
     for i = 1, 5 do
         local b, p = buttons[i], people[i]
@@ -102,8 +106,58 @@ local function ClassOf(guid)
     if ok then return class end
 end
 
+-- pure: the person after (or before, back = Shift+Tab) `name` in the list; wraps around; an unknown name starts
+-- at the newest (Tab) or the oldest (Shift+Tab)
+function ns.ReplyNext(list, name, back)
+    local n = #list
+    if n == 0 then return nil end
+    local idx
+    for i, p in ipairs(list) do if p.name == name then idx = i end end
+    if not idx then return back and list[n].name or list[1].name end
+    idx = back and idx - 1 or idx + 1
+    if idx < 1 then idx = n elseif idx > n then idx = 1 end
+    return list[idx].name
+end
+
+-- ------------------------------------------------------------ Tab / Shift+Tab in a whisper box: rotate the people
+-- The game's own Tab runs first and always jumps to the last whisper. Our hook runs after it and moves on from
+-- the person the box showed BEFORE the press: `seen[eb]` is read every 0.05 s by the watch below, so it holds
+-- the target from before the key (the press itself runs in one go and the watch cannot run in between).
+local seen = setmetatable({}, { __mode = "k" })     -- edit box -> whisper target it shows (nil = not a whisper)
+local tabHooked = setmetatable({}, { __mode = "k" })
+
+local function WhisperTarget(eb)
+    if not (eb and eb.GetAttribute) then return nil end
+    local ct = eb:GetAttribute("chatType")
+    if ns.IsSecret(ct) or ct ~= "WHISPER" then return nil end
+    return ns.Str(eb:GetAttribute("tellTarget"))
+end
+
+local function OnTab(eb)
+    if ns.InLockdown() or not ns.Allowed("reply") then return end
+    local before = seen[eb]
+    if not before or #people < 2 then return end       -- not a whisper box: the game's Tab stays as it is
+    if WhisperTarget(eb) == nil then return end       -- the game left the whisper mode: leave it alone
+    local name = ns.ReplyNext(people, before, IsShiftKeyDown())
+    if not name then return end
+    eb:SetAttribute("chatType", "WHISPER")
+    eb:SetAttribute("tellTarget", name)
+    seen[eb] = name
+    if ChatEdit_UpdateHeader then pcall(ChatEdit_UpdateHeader, eb) end
+end
+
+local function HookTabs()
+    for _, eb in ipairs(ns.EditBoxes()) do
+        if not tabHooked[eb] then
+            tabHooked[eb] = true
+            eb:HookScript("OnTabPressed", function(self) ns.Safe("reply tab", OnTab, self) end)
+        end
+    end
+end
+
 ns.Module("reply", function()
     Build()
+    HookTabs()
     ns.On("CHAT_MSG_WHISPER", function(_, msg, author, _, _, _, flags, _, _, _, _, _, guid)
         author = ns.Str(author)
         if not author or (ns.Str(flags) == "GM") then return end
@@ -124,7 +178,10 @@ ns.Module("reply", function()
         if acc < 0.05 then return end
         acc = 0
         local now
-        for _, eb in ipairs(ns.EditBoxes()) do if eb:IsVisible() then now = eb; break end end
+        for _, eb in ipairs(ns.EditBoxes()) do
+            if eb:IsVisible() then now = now or eb end
+            seen[eb] = WhisperTarget(eb)     -- what each box shows now: the Tab hook starts from it
+        end
         if now ~= shownBox then
             shownBox = now
             if now then box = now end

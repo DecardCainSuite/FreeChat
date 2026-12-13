@@ -1,3 +1,7 @@
+## Free Chat 0.6.1 (not released yet)
+
+- **Whispers**: Tab and Shift+Tab in a whisper box turn through the people on the reply bar, newest first, instead of always going back to the last one. The reply bar sits under the typing box, so it no longer covers the last chat lines.
+
 ## Free Chat 0.6.0
 
 - **Channels admin page**: the channel list follows joins and leaves while the page is open, and is read again each time you open it. The page no longer listens to the game's channel events while it is hidden.
