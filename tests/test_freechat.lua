@@ -106,6 +106,7 @@ eq("roll sort", sorted[1].name .. sorted[2].name .. sorted[3].name, "CAB")
 eq("item roll line", ns.ItemRollLineFor("Bob has selected Need for: |cff0070dd|Hitem:19019|h[Thunderfury]|h|r", "|cff0070dd|Hitem:19019|h[Thunderfury]|h|r"), true)
 eq("item roll other item", ns.ItemRollLineFor("x |Hitem:1|h[A]|h", "|Hitem:2|h[B]|h"), false)
 eq("item roll no link", ns.ItemRollLineFor("x", nil), false)
+eq("item roll plain", ns.ItemRollPlain("|cff1eff00[Loot]|r: Greed Roll - 51 for |cff1eff00|Hitem:1:0|h[Aquamarine]|h|r by X"), "[Loot]: Greed Roll - 51 for [Aquamarine] by X")
 
 -- history
 eq("keep normal", ns.KeepSent("hello"), true)

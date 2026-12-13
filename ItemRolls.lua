@@ -1,12 +1,25 @@
 -- Free Chat - item rolls: one window per item you can roll on (Need / Greed / Pass), opened by the game's
--- START_LOOT_ROLL and closed after CANCEL_LOOT_ROLL. The window lists the chat lines that name the item (who
--- picked what, the rolls, the winner). Its own drawing: nothing is copied from another addon.
+-- START_LOOT_ROLL and closed after CANCEL_LOOT_ROLL. Layout, top to bottom, all in fixed places so nothing overlaps:
+--   header: item icon, item name (its quality colour), a close cross
+--   the picks: up to three lines from the chat that name the item, cut at the window's edge (never wrapped)
+--   time left: a thin bar
+--   the buttons: Need, Greed, Pass, side by side, the same width
+-- Its own drawing: nothing is copied from another addon.
 
 local ADDON, ns = ...
 local UI = LibStub("LibFreeUI-1.0")
 local C = UI.C
 
-local W, H = 300, 92
+local W = 280
+local PAD = 8
+local ICON = 32
+local ROWS = 3                   -- lines of picks shown
+local ROW_H = 14
+local BTN_H = 22
+local BTN_GAP = 6
+local BAR_H = 3
+local HEAD_H = 40
+local H = PAD + HEAD_H + 4 + ROWS * ROW_H + 6 + BAR_H + 6 + BTN_H + PAD
 local SHOW_AFTER = 8             -- seconds a window stays after the game closed its roll
 local frames = {}                -- rollID -> frame
 local order = {}                 -- rollIDs, oldest first
@@ -18,10 +31,13 @@ function ns.ItemRollLineFor(msg, link)
     return msg:find(link, 1, true) ~= nil
 end
 
--- pure: the text of a line without its colour and link codes
-local function Plain(msg)
-    if ns.PlainText then return ns.PlainText(msg) end
-    return (msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1"))
+-- pure: a chat line as plain text: no colour codes, no link codes (the item name stays)
+function ns.ItemRollPlain(msg)
+    if type(msg) ~= "string" then return "" end
+    local s = msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    s = s:gsub("|H.-|h(.-)|h", "%1")
+    s = s:gsub("|T.-|t", "")
+    return s
 end
 
 local function Relayout()
@@ -36,9 +52,13 @@ local function Relayout()
     end
 end
 
-local function RollButton(parent, label, x, rollType)
+local function Button(parent, label, index, rollType)
     local b = CreateFrame("Button", nil, parent)
-    b:SetSize(84, 22); b:SetPoint("BOTTOMLEFT", x, 8)
+    b:SetHeight(BTN_H)
+    local usable = W - 2 * PAD - 2 * BTN_GAP
+    local w = usable / 3
+    b:SetWidth(w)
+    b:SetPoint("BOTTOMLEFT", PAD + (index - 1) * (w + BTN_GAP), PAD)
     local bg = b:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(unpack(C.control))
     local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(unpack(C.hover))
     b.t = b:CreateFontString(nil, "OVERLAY"); UI.SetFont(b.t, 12); b.t:SetPoint("CENTER"); b.t:SetText(label); b.t:SetTextColor(unpack(C.text))
@@ -51,28 +71,54 @@ local function Make(id)
     f:SetSize(W, H); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true)
     local bg = f:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(unpack(C.bg))
     local top = f:CreateTexture(nil, "BORDER"); top:SetHeight(2); top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT"); top:SetColorTexture(unpack(C.accent))
-    f.icon = f:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(32, 32); f.icon:SetPoint("TOPLEFT", 8, -10); f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    f.name = f:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.name, 13); f.name:SetPoint("TOPLEFT", 48, -9); f.name:SetPoint("RIGHT", -24, 0); f.name:SetJustifyH("LEFT")
-    f.lines = f:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.lines, 11); f.lines:SetPoint("TOPLEFT", 48, -26); f.lines:SetPoint("RIGHT", -8, 0); f.lines:SetJustifyH("LEFT"); f.lines:SetTextColor(unpack(C.dim))
-    -- time left: a thin bar under the item
-    f.barBg = f:CreateTexture(nil, "BORDER"); f.barBg:SetHeight(3); f.barBg:SetPoint("BOTTOMLEFT", 8, 34); f.barBg:SetPoint("BOTTOMRIGHT", -8, 34); f.barBg:SetColorTexture(0.2, 0.2, 0.22, 1)
-    f.bar = f:CreateTexture(nil, "ARTWORK"); f.bar:SetHeight(3); f.bar:SetPoint("BOTTOMLEFT", f.barBg); f.bar:SetColorTexture(unpack(C.accent))
-    f.need = RollButton(f, "Need", 8, TYPE.need)
-    f.greed = RollButton(f, "Greed", 98, TYPE.greed)
-    f.pass = RollButton(f, "Pass", 188, TYPE.pass)
+
+    -- header
+    f.icon = f:CreateTexture(nil, "ARTWORK"); f.icon:SetSize(ICON, ICON); f.icon:SetPoint("TOPLEFT", PAD, -PAD - 2)
+    f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    f.name = f:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.name, 13)
+    f.name:SetPoint("TOPLEFT", f.icon, "TOPRIGHT", 8, -2); f.name:SetPoint("RIGHT", -24, 0)
+    f.name:SetJustifyH("LEFT"); f.name:SetWordWrap(false)
+
+    local x = CreateFrame("Button", nil, f); x:SetSize(18, 18); x:SetPoint("TOPRIGHT", -4, -4)
+    local xt = x:CreateFontString(nil, "OVERLAY"); UI.SetFont(xt, 15); xt:SetPoint("CENTER"); xt:SetText("×"); xt:SetTextColor(unpack(C.dim))
+    x:SetScript("OnClick", function() f:Hide(); Relayout() end)
+
+    -- the picks: a box with its own clip, so a long line is cut at the edge and never runs under the buttons
+    local box = CreateFrame("Frame", nil, f)
+    box:SetPoint("TOPLEFT", PAD, -(PAD + HEAD_H + 4))
+    box:SetPoint("TOPRIGHT", -PAD, -(PAD + HEAD_H + 4))
+    box:SetHeight(ROWS * ROW_H)
+    box:SetClipsChildren(true)
+    f.rows = {}
+    for i = 1, ROWS do
+        local fs = box:CreateFontString(nil, "OVERLAY"); UI.SetFont(fs, 11)
+        fs:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H); fs:SetPoint("RIGHT", 0, 0)
+        fs:SetJustifyH("LEFT"); fs:SetWordWrap(false); fs:SetTextColor(unpack(C.dim))
+        f.rows[i] = fs
+    end
+
+    -- time left
+    local barY = PAD + BTN_H + 6
+    f.barBg = f:CreateTexture(nil, "BORDER"); f.barBg:SetHeight(BAR_H)
+    f.barBg:SetPoint("BOTTOMLEFT", PAD, barY); f.barBg:SetPoint("BOTTOMRIGHT", -PAD, barY); f.barBg:SetColorTexture(0.2, 0.2, 0.22, 1)
+    f.bar = f:CreateTexture(nil, "ARTWORK"); f.bar:SetHeight(BAR_H)
+    f.bar:SetPoint("BOTTOMLEFT", f.barBg); f.bar:SetColorTexture(unpack(C.accent))
+
+    -- buttons
+    f.need = Button(f, "Need", 1, TYPE.need)
+    f.greed = Button(f, "Greed", 2, TYPE.greed)
+    f.pass = Button(f, "Pass", 3, TYPE.pass)
     for _, b in ipairs({ f.need, f.greed, f.pass }) do
         b:SetScript("OnClick", function(self)
             if f.rollID then pcall(RollOnLoot, f.rollID, self.rollType) end
         end)
     end
-    local x = CreateFrame("Button", nil, f); x:SetSize(18, 18); x:SetPoint("TOPRIGHT", -4, -4)
-    local xt = x:CreateFontString(nil, "OVERLAY"); UI.SetFont(xt, 15); xt:SetPoint("CENTER"); xt:SetText("×"); xt:SetTextColor(unpack(C.dim))
-    x:SetScript("OnClick", function() f:Hide(); Relayout() end)
+
     f:SetScript("OnUpdate", function(self)
         if self.ends then
             local left = self.ends - GetTime()
             if left <= 0 then self.ends = nil; self.bar:SetWidth(0.01)
-            else self.bar:SetWidth(math.max(0.01, (W - 16) * left / (self.total or 60))) end
+            else self.bar:SetWidth(math.max(0.01, (W - 2 * PAD) * left / (self.total or 60))) end
         end
         if self.hideAt and GetTime() >= self.hideAt then self.hideAt = nil; self:Hide(); Relayout() end
     end)
@@ -94,16 +140,21 @@ local function Show(rollID, rollTime)
     end
     f.rollID = rollID
     f.list = nil
-    f.lines:SetText("")
+    for _, fs in ipairs(f.rows) do fs:SetText("") end
     f.hideAt = nil
+
     local ok, icon, name, _, quality, _, canNeed, canGreed = pcall(GetLootRollItemInfo, rollID)
-    local link = nil
-    local okL, l = pcall(GetLootRollItemLink, rollID)
-    if okL and type(l) == "string" then link = l end
+    local okL, link = pcall(GetLootRollItemLink, rollID)
+    if not (okL and type(link) == "string") then link = nil end
     f.link = link
     f.icon:SetTexture(ok and icon or nil)
-    local shown = (type(link) == "string" and link) or (ok and type(name) == "string" and name) or "Item"
+    -- the name in the item's quality colour, plain text (the link itself is kept for matching chat lines)
+    local shown = (ok and type(name) == "string" and name) or ns.ItemRollPlain(link or "") or "Item"
+    if shown == "" then shown = "Item" end
+    local col = (ok and type(quality) == "number" and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]) or nil
     f.name:SetText(shown)
+    if col then f.name:SetTextColor(col.r, col.g, col.b) else f.name:SetTextColor(unpack(C.text)) end
+
     f.need:SetEnabled(not (ok and canNeed == false)); f.need:SetAlpha(ok and canNeed == false and 0.4 or 1)
     f.greed:SetEnabled(not (ok and canGreed == false)); f.greed:SetAlpha(ok and canGreed == false and 0.4 or 1)
     local ms = tonumber(rollTime)
@@ -139,11 +190,11 @@ ns.Module("itemrolls", function()
         for _, id in ipairs(order) do
             local f = frames[id]
             if f and f:IsShown() and ns.ItemRollLineFor(msg, f.link) then
-                -- keep the last four lines about this item
+                -- keep the last lines about this item; the box shows the newest ROWS of them
                 f.list = f.list or {}
-                table.insert(f.list, Plain(msg))
-                while #f.list > 4 do table.remove(f.list, 1) end
-                f.lines:SetText(table.concat(f.list, "\n"))
+                table.insert(f.list, ns.ItemRollPlain(msg))
+                while #f.list > ROWS do table.remove(f.list, 1) end
+                for i, fs in ipairs(f.rows) do fs:SetText(f.list[i] or "") end
             end
         end
     end)
