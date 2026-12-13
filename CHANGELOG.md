@@ -1,4 +1,4 @@
-## Free Chat 0.6.1 (not released yet)
+## Free Chat 0.6.1
 
 - **Whispers**: Tab and Shift+Tab in a whisper box turn through the people on the reply bar, newest first, instead of always going back to the last one. The reply bar sits under the typing box, so it no longer covers the last chat lines.
 
