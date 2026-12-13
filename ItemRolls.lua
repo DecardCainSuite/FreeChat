@@ -87,16 +87,57 @@ local function RollsFrom(info)
     return ns.ItemRollSort(out)
 end
 
-local function Relayout()
-    local y = 0
+-- the windows that show, in order; each one sits under the one before it
+local function Shown()
+    local out = {}
     for _, id in ipairs(order) do
         local f = frames[id]
-        if f and f:IsShown() then
-            f:ClearAllPoints()
-            f:SetPoint("TOP", UIParent, "TOP", 0, -170 - y)
-            y = y + f:GetHeight() + 6
-        end
+        if f and f:IsShown() then out[#out + 1] = f end
     end
+    return out
+end
+
+-- where the stack starts: the place the player dragged it to (account settings of the profile), or the top centre
+local function Relayout()
+    local pos = ns.P().itemRollsPos
+    local y = 0
+    for _, f in ipairs(Shown()) do
+        f:ClearAllPoints()
+        if pos and pos.left and pos.top then
+            f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", pos.left, pos.top - y)
+        else
+            f:SetPoint("TOP", UIParent, "TOP", 0, -170 - y)
+        end
+        y = y + f:GetHeight() + 6
+    end
+end
+
+-- the player dragged a window: its place becomes the start of the stack (the windows under it move with it)
+local function SavePos(f)
+    local y = 0
+    for _, g in ipairs(Shown()) do
+        if g == f then break end
+        y = y + g:GetHeight() + 6
+    end
+    local left, top = f:GetLeft(), f:GetTop()
+    if left and top then ns.P().itemRollsPos = { left = left, top = top + y } end
+    Relayout()
+end
+
+-- the item's tooltip: the game's own, with the item you have equipped beside it when Shift is held
+local function ShowTip(f)
+    if not f.link then return end
+    GameTooltip:SetOwner(f, "ANCHOR_LEFT")
+    local ok = pcall(GameTooltip.SetHyperlink, GameTooltip, f.link)
+    if not ok then GameTooltip:Hide(); return end
+    if IsShiftKeyDown() and GameTooltip_ShowCompareItem then pcall(GameTooltip_ShowCompareItem, GameTooltip) end
+    GameTooltip:Show()
+    f.tipShift = IsShiftKeyDown() and true or false
+end
+local function HideTip(f)
+    f.hover = false
+    GameTooltip:Hide()
+    if GameTooltip_HideShoppingTooltips then pcall(GameTooltip_HideShoppingTooltips, GameTooltip) end
 end
 
 -- a panel of a window: its parent is the window, so it shows and hides with it (a panel on UIParent stayed on
@@ -140,7 +181,7 @@ end
 local function Make(id)
     local f = Panel(UIParent, "FreeChatItemRoll" .. id)
     f:SetSize(W, TOP_H); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true)
-    f:EnableMouse(true)
+    f:EnableMouse(true); f:SetMovable(true); f:SetClampedToScreen(true)
     f:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then f:Hide(); Relayout() end end)
 
     -- top panel: the item
@@ -152,6 +193,16 @@ local function Make(id)
     f.nameBox = Panel(f)
     f.nameBox:SetSize(NAME_W, 24)
     f.nameBox:SetPoint("TOPLEFT", f.iconBox, "TOPRIGHT", 6, 0)
+    -- drag from anywhere on the window except the buttons; hover the item for its tooltip
+    local function Drag(frame)
+        frame:EnableMouse(true)
+        frame:RegisterForDrag("LeftButton")
+        frame:SetScript("OnDragStart", function() f:StartMoving() end)
+        frame:SetScript("OnDragStop", function() f:StopMovingOrSizing(); SavePos(f) end)
+        frame:SetScript("OnEnter", function() f.hover = true; ShowTip(f) end)
+        frame:SetScript("OnLeave", function() HideTip(f) end)
+    end
+    Drag(f.iconBox); Drag(f.nameBox)
     f.name = f.nameBox:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.name, 13)
     f.name:SetPoint("LEFT", 6, 0); f.name:SetPoint("RIGHT", -6, 0); f.name:SetJustifyH("LEFT"); f.name:SetWordWrap(false)
 
@@ -198,6 +249,7 @@ local function Make(id)
     f.rows = {}
 
     f:SetScript("OnUpdate", function(self)
+        if self.hover and (IsShiftKeyDown() and true or false) ~= (self.tipShift or false) then ShowTip(self) end
         if self.ends then
             local left = self.ends - GetTime()
             if left <= 0 then self.ends = nil; self.bar:SetWidth(0.01)
