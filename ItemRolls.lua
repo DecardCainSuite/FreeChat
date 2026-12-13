@@ -1,3 +1,5 @@
+-- Adapted from Need (version 0.9.13, by PXY), MIT licence: see LICENSE-Need.txt. The layout and behaviour are
+-- Need's, written again for Free Chat.
 -- Free Chat - item rolls: one window per item you can roll on, opened by the game's START_LOOT_ROLL and closed after
 -- CANCEL_LOOT_ROLL. Two panels, the way the game's own roll window reads:
 --   top: the item (icon with a quality border, name in its quality colour), the time left, and the buttons:
