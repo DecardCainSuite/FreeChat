@@ -1,3 +1,7 @@
+## Free Chat 0.6.0
+
+- **Channels admin page**: the channel list follows joins and leaves while the page is open, and is read again each time you open it. The page no longer listens to the game's channel events while it is hidden.
+
 ## Free Chat 0.5.2
 
 - **Channels page**: the window names above the squares are written on a slant, so every name can be read and the columns keep their width.

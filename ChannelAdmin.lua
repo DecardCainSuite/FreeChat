@@ -213,10 +213,22 @@ function ns.BuildChannelAdminPage(kit, page)
     end
     kit:OnRefresh(function() ns.Safe("channel list", Draw) end)
 
-    -- the list follows joins / leaves made anywhere (slash commands, the game's own window)
+    -- the list follows joins / leaves made anywhere (slash commands, the game's own window).
+    -- The events are only listened to while this page is on screen: a hidden page costs nothing.
     local ev = CreateFrame("Frame")
-    for _, e in ipairs({ "CHANNEL_UI_UPDATE", "CHAT_MSG_CHANNEL_NOTICE", "CHANNEL_LEFT" }) do pcall(ev.RegisterEvent, ev, e) end
+    local EVENTS = { "CHANNEL_UI_UPDATE", "CHAT_MSG_CHANNEL_NOTICE", "CHANNEL_LEFT" }
     ev:SetScript("OnEvent", function()
         if kit.frame and kit.frame:IsShown() then C_Timer.After(0.2, function() kit:Refresh() end) end
     end)
+    local listening = false
+    local function Listen(on)
+        if on == listening then return end
+        listening = on
+        for _, e in ipairs(EVENTS) do
+            if on then pcall(ev.RegisterEvent, ev, e) else pcall(ev.UnregisterEvent, ev, e) end
+        end
+    end
+    page:HookScript("OnShow", function() Listen(true); kit:Refresh() end)
+    page:HookScript("OnHide", function() Listen(false) end)
+    if page:IsShown() then Listen(true) end
 end
