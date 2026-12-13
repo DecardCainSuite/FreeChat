@@ -320,11 +320,50 @@ local function OnHistory(enc, key)
     end
 end
 
+-- The game's own roll windows (GroupLootFrame1..4, and the rolls its holder keeps). They are hidden by making them
+-- transparent and unclickable, never moved, unregistered or re-parented: the game still lays them out and shows them
+-- when a roll starts, so each one is checked again when it shows. Edit Mode does not do this: its "hide" only lasts
+-- until the game shows the window again.
+local nativeHooked = {}
+local function NativeFrames()
+    local list = {}
+    for i = 1, 4 do
+        local f = _G["GroupLootFrame" .. i]
+        if type(f) == "table" then list[#list + 1] = f end
+    end
+    local holder = _G.GroupLootContainer
+    if type(holder) == "table" and type(holder.rollFrames) == "table" then
+        for _, f in pairs(holder.rollFrames) do
+            if type(f) == "table" then list[#list + 1] = f end
+        end
+    end
+    return list
+end
+
+function ns.ApplyNativeRolls()
+    local p = ns.P()
+    local hide = p.itemRolls and p.itemRollsHideNative
+    for _, f in ipairs(NativeFrames()) do
+        if hide then
+            f:SetAlpha(0); f:EnableMouse(false)
+            if not nativeHooked[f] and f.HookScript then
+                nativeHooked[f] = true
+                f:HookScript("OnShow", function(self)
+                    if ns.P().itemRolls and ns.P().itemRollsHideNative then self:SetAlpha(0); self:EnableMouse(false) end
+                end)
+            end
+        else
+            f:SetAlpha(1); f:EnableMouse(true)
+        end
+    end
+end
+
 ns.Module("itemrolls", function()
     ns.On("START_LOOT_ROLL", function(_, rollID, rollTime)
         if not ns.P().itemRolls then return end
         rollID = tonumber(rollID)
         if rollID then Show(rollID, rollTime) end
+        ns.ApplyNativeRolls()
     end)
     ns.On("CANCEL_LOOT_ROLL", function(_, rollID)
         rollID = tonumber(rollID)
@@ -337,4 +376,10 @@ ns.Module("itemrolls", function()
         if not ns.P().itemRolls then return end
         OnHistory(enc, key)
     end)
+    -- the game lays its roll windows out again each time: hide them again then, and when the option changes
+    if type(hooksecurefunc) == "function" and type(GroupLootContainer_Update) == "function" then
+        hooksecurefunc("GroupLootContainer_Update", function() ns.ApplyNativeRolls() end)
+    end
+    ns.OnSetting(function() ns.ApplyNativeRolls() end)
+    ns.ApplyNativeRolls()
 end)

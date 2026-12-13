@@ -29,6 +29,7 @@ ns.DEFAULTS = {
     rolls = true,
     rollsAutoShow = true,      -- open the roll table on the first roll in a group
     itemRolls = true,          -- a window per item you can roll on (Need / Greed / Pass), opened by the game
+    itemRollsHideNative = true, -- hide the game's own roll windows while the item windows are on
 
     -- typing box
     history = true,            -- Up / Down recall what you sent, kept between sessions
