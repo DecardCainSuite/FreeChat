@@ -13,6 +13,7 @@ ns.DEFAULTS = {
     dropEmptySystem = true,    -- Forever sends empty system lines: drop them
     spamThrottle = true,       -- same text from the same player within spamWindow seconds is shown once
     spamWindow = 30,
+    spamTypes = { drunk = false, duel = false, spell = false },  -- repeats of these kinds shown once per spamWindow (off)
 
     -- gains (short lines in the Gains tab)
     gains = { loot = true, lootOthers = true, money = true, currency = true, xp = true, rep = true, skill = true, quest = true },
@@ -58,6 +59,7 @@ ns.DEFAULTS = {
         combatHide = true,     -- in a fight: text only
         tabs = "HOVER",        -- ALWAYS | HOVER | NEVER
         badges = true,         -- unread counts on tabs, in the colour of the last message
+        flashTabs = false,     -- a tab with unread lines pulses softly until it is opened (off)
         fontSize = 14,
         outline = "NONE",      -- LibFreeMedia outline keys (NONE = shadow)
         fade = 0,              -- seconds before old lines fade out; 0 = never
@@ -66,6 +68,7 @@ ns.DEFAULTS = {
         timestamp = true,      -- clickable time column is for later (layer B); this only keeps the setting
     },
     windows = {},              -- [window name] = { bg, idle, hover, fade, tabs, buttons, editbox, fontSize, strip }
+    tabGroups = {},            -- [tab name] = list of message kinds it shows; empty = the built-in set (Windows.lua)
 
     -- buttons (0.4)
     buttons = {

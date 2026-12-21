@@ -13,7 +13,7 @@ local kit = UI:New({ name = "FreeChatOptions", title = "Free Chat", sub = "Chat"
                      nav = {
                          { "Chat", { { "links", "Links and names" }, { "typing", "Typing" }, { "cleaning", "Cleaning" }, { "rolls", "Rolls and whispers" } } },
                          { "Look", { { "look", "Window" }, { "text", "Text" }, { "drawn", "Drawn text (beta)" } } },
-                         { "Layout", { { "windows", "Windows" }, { "buttons", "Buttons" }, { "editbox", "Edit box" }, { "channels", "Channels" }, { "chanlist", "Channel list" } } },
+                         { "Layout", { { "windows", "Windows" }, { "tabcontent", "Tab contents" }, { "buttons", "Buttons" },{ "editbox", "Edit box" }, { "channels", "Channels" }, { "chanlist", "Channel list" } } },
                          { "More", { { "reading", "Reading" }, { "invites", "Invites and aliases" }, { "sounds", "Sounds and safety" },
                                      { "gains", "Gains" }, { "mentions", "Mentions" } } },
                          { false, { { "profiles", "Profiles" } } },
@@ -53,6 +53,12 @@ local function Build()
     c:Switch("Drop empty system lines", Get("dropEmptySystem"), Set("dropEmptySystem"))
     c:Switch("Show repeated messages once", Get("spamThrottle"), Set("spamThrottle"))
     c:Slider("Repeat window (s)", Get("spamWindow"), Int("spamWindow"), { lo = 5, hi = 120, step = 5, min = 5, max = 600 })
+    local function TY(key) return function() return P().spamTypes[key] end end
+    local function TS(key) return function(v) P().spamTypes[key] = v; ns.Changed(); kit:Refresh() end end
+    c:Switch("Show repeated drunk messages once", TY("drunk"), TS("drunk"))
+    c:Switch("Show repeated duel requests once", TY("duel"), TS("duel"))
+    c:Switch("Show a repeated spell link from the same player once", TY("spell"), TS("spell"))
+    c:Hint("The repeat window above applies. Drunk and duel lines are matched on the game's own wording. Duel requests are shown in chat only when the game prints them there.")
 
     c = kit:Column(pages.rolls)
     c:Section("Rolls")
@@ -70,6 +76,7 @@ local function Build()
     c = kit:Column(pages.look)
     c:Section("Look")
     c:Switch("Free Chat look (off = the game's own)", LG("skin"), LS("skin"))
+    c:Switch("Flash a tab with unread lines until it is opened", LG("flashTabs"), LS("flashTabs"))
     c:Section("Background")
     c:Choice("Background", { { "BRAISE", "Braise" }, { "VERRE", "Glass" }, { "NONE", "None" } }, LG("bg"), function(v)
         local look = P().look
@@ -123,6 +130,29 @@ local function Build()
             or (type(l) == "string" and l:find("^FREEUI") and "Free UI layout") or "your own windows"
     end)
     c:Hint("Separate windows are placed from your screen size: on wide screens Whispers sits next to Chat. Drag a tab to move its window. If the chat moves back after a reload, move it once in the game's Edit Mode and save the layout there.")
+
+    -- tab contents: which kinds of messages each tab shows (Windows.lua: the built-in set until a switch is changed)
+    c = kit:Column(pages.tabcontent)
+    c:Section("Tab contents")
+    c:Hint("Choose which kinds of messages a tab shows. Nothing changes until you change a switch. Changes apply at once; in a fight they wait for its end. Reset puts the tab back to the built-in set.", true)
+    local tabSel = "Chat"
+    local TABS = { { key = "Chat", label = "Chat" }, { key = "Guild", label = "Guild" }, { key = "Gains", label = "Gains" }, { key = "Whispers", label = "Whispers" } }
+    local function HasGroup(list, g)
+        for _, x in ipairs(list) do if x == g then return true end end
+        return false
+    end
+    c:Dropdown("Tab", TABS, function() return tabSel end, function(v) tabSel = v; kit:Refresh() end)
+    c:ButtonRow("This tab", { { "Reset to built-in", function() ns.SetTabGroups(tabSel, nil); kit:Refresh() end, false, 170 } })
+    c:Section("Kinds of messages")
+    for _, g in ipairs(ns.AllGroups()) do
+        local label = g:lower():gsub("_", " "):gsub("^%l", string.upper)
+        c:Switch(label, function() return HasGroup(ns.TabGroups(tabSel), g) end, function(v)
+            local list = {}
+            for _, x in ipairs(ns.TabGroups(tabSel)) do if x ~= g then list[#list + 1] = x end end
+            if v then list[#list + 1] = g end
+            ns.SetTabGroups(tabSel, list); kit:Refresh()
+        end)
+    end
 
     -- each window: its own settings or the general ones (Look)
     local sel
