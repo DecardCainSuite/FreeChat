@@ -1,3 +1,8 @@
+## Free Chat 0.8.0
+
+- **Short channel names in the game's windows**: [S], [Y], [GU] and [SV] also in the game's own chat windows (on by default, switch in Reading); zone and language suffixes are shortened too (T-L for Trade (Local)).
+- **Quieter in combat**: messages held during a fight are shown quietly, and focus is released from hidden edit boxes.
+
 ## Free Chat 0.7.0
 
 - **Item rolls**: a window for each item you can roll on, opened by the game with Need, Greed and Pass buttons, a timer, the list of who rolled what (winner first), and the chat lines about the item. Drag a window anywhere; its place is remembered. Hover the item's icon or name for its tooltip, and hold Shift to compare it with what you wear. Right-click a window to close it. Option in Chat > Rolls and whispers, with a choice to hide the game's own roll windows.
