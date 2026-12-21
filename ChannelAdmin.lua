@@ -73,6 +73,7 @@ local function Ask(text, fn)
         ask.t:SetJustifyH("LEFT"); ask.t:SetTextColor(unpack(C.text))
         ask.eb = CreateFrame("EditBox", nil, ask); ask.eb:SetSize(296, 24); ask.eb:SetPoint("TOPLEFT", 12, -38)
         ask.eb:SetAutoFocus(true); ask.eb:SetTextInsets(6, 6, 0, 0); UIk.SetFont(ask.eb, 13); ask.eb:SetTextColor(unpack(C.text))
+        ask:HookScript("OnHide", function() ask.eb:ClearFocus() end)   -- the keyboard does not stay in a hidden box
         local ebg = ask.eb:CreateTexture(nil, "BACKGROUND"); ebg:SetAllPoints(); ebg:SetColorTexture(unpack(C.control))
         local function Done(ok)
             local f, v = ask.fn, ask.eb:GetText() or ""

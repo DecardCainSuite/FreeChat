@@ -11,7 +11,12 @@
 
 local ADDON, ns = ...
 local PREFIX = "|cffff8a3dFree Chat|r: "
-function ns.Print(msg) print(PREFIX .. tostring(msg)) end
+-- in a fight the text waits in a queue and is printed when the fight ends (no chat output while locked down)
+local lockdownQueue = {}
+function ns.Print(msg)
+    if InCombatLockdown and InCombatLockdown() then lockdownQueue[#lockdownQueue + 1] = tostring(msg); return end
+    print(PREFIX .. tostring(msg))
+end
 
 local db
 
@@ -96,6 +101,11 @@ ev:SetScript("OnEvent", function(_, event, ...)
     local list = handlers[event]
     if not list then return end
     for i = 1, #list do ns.Safe(event, list[i], event, ...) end
+end)
+ns.On("PLAYER_REGEN_ENABLED", function()
+    local list = lockdownQueue
+    lockdownQueue = {}
+    for i = 1, #list do print(PREFIX .. list[i]) end
 end)
 
 -- modules: ns.Module(name, init) - init runs at PLAYER_LOGIN, in file order
