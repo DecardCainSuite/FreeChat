@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Chat tools**: a tab with unread lines can pulse until you open it (Look, off by default); repeated drunk messages, duel requests and spell links can be shown once per repeat window (Cleaning, off by default); Layout > Tab contents chooses the kinds of messages each tab shows.
+
 ## Free Chat 0.8.0
 
 - **Short channel names in the game's windows**: [S], [Y], [GU] and [SV] also in the game's own chat windows (on by default, switch in Reading); zone and language suffixes are shortened too (T-L for Trade (Local)).

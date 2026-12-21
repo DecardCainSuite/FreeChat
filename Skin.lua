@@ -192,6 +192,19 @@ local function TabState(cf, st)
         st.colouring = false
     end
     if sel then st.unread = 0 end
+    -- flash (look.flashTabs, off by default): a tab with unread lines pulses softly; opening it resets unread, which
+    -- stops the pulse. The label alpha is put back to 1 once when it stops.
+    local label = TabText(tab)
+    if label and label.SetAlpha then
+        if ns.WinGet(cf, "flashTabs") and not sel and (st.unread or 0) > 0 then
+            local now = GetTime and GetTime() or 0
+            label:SetAlpha(0.45 + 0.55 * (0.5 + 0.5 * math.sin(now * 5)))
+            st.flashing = true
+        elseif st.flashing then
+            label:SetAlpha(1)
+            st.flashing = false
+        end
+    end
     if ns.WinGet(cf, "badges") and (st.unread or 0) > 0 then
         st.badge:SetText(string.format("|cff%02x%02x%02x%d|r", math.floor((st.ur or 1) * 255), math.floor((st.ug or 0.54) * 255),
             math.floor((st.ub or 0.24) * 255), math.min(st.unread, 99)))

@@ -138,7 +138,7 @@ local function CreateWindows()
             end
         end
     end
-    local groups = ns.WizardGroups()
+    local groups = ns.EffectiveGroups()
     for name, cf in pairs(frames) do SetGroups(cf, groups[name]) end
     -- channels: world channels in Chat, communities in Guild
     for _, ch in ipairs(JoinedChannels()) do
@@ -370,11 +370,62 @@ ns.Module("windows", function()
     ns.On("PLAYER_REGEN_ENABLED", function()
         if ns.pendingLayout then local m = ns.pendingLayout; ns.pendingLayout = nil; ns.BuildWindows(m) end
         if ns.pendingFreeLayout then local l = ns.pendingFreeLayout; ns.pendingFreeLayout = nil; ns.ApplyFreeLayout(l) end
+        if ns.pendingTabGroups then
+            local t = ns.pendingTabGroups; ns.pendingTabGroups = nil
+            for name in pairs(t) do ns.ApplyTabGroups(name) end
+        end
     end)
     ns.On("EDIT_MODE_LAYOUTS_UPDATED", MainBack)
     ns.On("PLAYER_ENTERING_WORLD", MainBack)
     C_Timer.After(6, function() if not InCombatLockdown() then ns.AskLayout(false) end end)
 end)
+
+-- ------------------------------------------------------------ tab contents (Layout > Tab contents)
+-- The kinds each tab shows: the built-in set (WizardGroups) unless the profile holds a list for that tab
+-- (profile.tabGroups[tab]). Nothing changes until the player edits a list. An edit is applied to the tab at once;
+-- in a fight it waits for the end of the fight.
+function ns.EffectiveGroups()
+    local base = ns.WizardGroups()
+    local own = ns.P().tabGroups
+    if type(own) == "table" then
+        for name, list in pairs(own) do
+            if base[name] and type(list) == "table" then base[name] = ns.Copy(list) end
+        end
+    end
+    return base
+end
+
+function ns.TabGroups(name) return ns.EffectiveGroups()[name] or {} end
+
+-- every kind the client lists, sorted (the editor's switches)
+function ns.AllGroups()
+    local seen, out = {}, {}
+    for _, list in pairs(ns.WizardGroups()) do
+        for _, g in ipairs(list) do if not seen[g] then seen[g] = true; out[#out + 1] = g end end
+    end
+    table.sort(out)
+    return out
+end
+
+function ns.ApplyTabGroups(name)
+    if InCombatLockdown() then
+        ns.pendingTabGroups = ns.pendingTabGroups or {}
+        ns.pendingTabGroups[name] = true
+        return
+    end
+    local cf = FindWindow(name)
+    if not cf then ns.Print("no chat window named " .. tostring(name) .. ": set up the windows first."); return end
+    SetGroups(cf, ns.TabGroups(name))
+end
+
+-- list = the kinds for the tab; nil = back to the built-in set
+function ns.SetTabGroups(name, list)
+    local p = ns.P()
+    p.tabGroups = p.tabGroups or {}
+    p.tabGroups[name] = list and ns.Copy(list) or nil
+    ns.ApplyTabGroups(name)
+    ns.Changed()
+end
 
 -- for the Free Hub setup wizard
 FreeChatAPI = {

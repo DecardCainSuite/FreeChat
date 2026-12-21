@@ -539,3 +539,58 @@ do
     e._text = "typed"; h(e, "UP")
     eq("arrows left to the game", e._text, "typed")
 end
+
+-- 0.8: typed repeats (drunk, duel requests, spell links), off by default
+do
+    local ok0, bad0 = pass, fail
+    DRUNK_MESSAGE_OTHER1 = "%s is drunk."
+    DUEL_REQUESTED = "%s has challenged you to a duel."
+    eq("kind drunk", ns.SpamKind("CHAT_MSG_SYSTEM", "Bob is drunk."), "drunk")
+    eq("kind duel", ns.SpamKind("CHAT_MSG_SYSTEM", "Bob has challenged you to a duel."), "duel")
+    eq("kind spell", ns.SpamKind("CHAT_MSG_SAY", "look |Hspell:123|h[Fireball]|h"), "spell")
+    eq("kind none", ns.SpamKind("CHAT_MSG_SAY", "hello there"), nil)
+    eq("kind none system", ns.SpamKind("CHAT_MSG_SYSTEM", "Experience gained: 5."), nil)
+    eq("typed off by default", ns.P().spamTypes.drunk, false)
+    NOW = 3000
+    local b1 = FILTER("CHAT_MSG_SYSTEM", "Bob is drunk.", "", "", "", "", "", 0, 0, "", 0, 601)
+    local b2 = FILTER("CHAT_MSG_SYSTEM", "Bob is drunk.", "", "", "", "", "", 0, 0, "", 0, 602)
+    eq("drunk off: shown twice (1)", b1, false)
+    eq("drunk off: shown twice (2)", b2, false)
+    ns.P().spamTypes.drunk = true
+    NOW = 3100
+    b1 = FILTER("CHAT_MSG_SYSTEM", "Bob is drunk.", "", "", "", "", "", 0, 0, "", 0, 603)
+    eq("drunk on: first shown", b1, false)
+    NOW = 3105
+    b2 = FILTER("CHAT_MSG_SYSTEM", "Bob is drunk.", "", "", "", "", "", 0, 0, "", 0, 604)
+    eq("drunk on: repeat blocked", b2, true)
+    NOW = 3200
+    b2 = FILTER("CHAT_MSG_SYSTEM", "Bob is drunk.", "", "", "", "", "", 0, 0, "", 0, 605)
+    eq("drunk on: after window shown", b2, false)
+    ns.P().spamTypes.drunk = false
+    ns.P().spamTypes.spell = true
+    NOW = 3300
+    b1 = FILTER("CHAT_MSG_SAY", "WTS |Hspell:123|h[Fireball]|h", "Seller", "", "", "", "", 0, 0, "", 0, 606)
+    eq("spell: first shown", b1, false)
+    NOW = 3305
+    b2 = FILTER("CHAT_MSG_SAY", "again |Hspell:123|h[Fireball]|h!", "Seller", "", "", "", "", 0, 0, "", 0, 607)
+    eq("spell: same spell same player blocked", b2, true)
+    b2 = FILTER("CHAT_MSG_SAY", "other |Hspell:456|h[Frostbolt]|h", "Seller", "", "", "", "", 0, 0, "", 0, 608)
+    eq("spell: other spell shown", b2, false)
+    ns.P().spamTypes.spell = false
+    io.write(string.format("typed repeats: %d passed, %d failed\n", pass - ok0, fail - bad0))
+end
+
+-- 0.8: tab contents (profile overrides, built-in set by default)
+do
+    local ok0, bad0 = pass, fail
+    eq("tab default size", #ns.TabGroups("Guild"), 3)
+    ns.SetTabGroups("Guild", { "GUILD" })
+    eq("tab override", #ns.TabGroups("Guild"), 1)
+    eq("tab override kept in profile", ns.P().tabGroups.Guild and ns.P().tabGroups.Guild[1], "GUILD")
+    eq("other tab untouched", #ns.TabGroups("Gains"), #ns.WINDOW_GROUPS.Gains)
+    ns.SetTabGroups("Guild", nil)
+    eq("tab reset", #ns.TabGroups("Guild"), 3)
+    eq("tab reset clears profile", ns.P().tabGroups.Guild, nil)
+    eq("all groups list has GUILD", (function() for _, g in ipairs(ns.AllGroups()) do if g == "GUILD" then return true end end return false end)(), true)
+    io.write(string.format("tab contents: %d passed, %d failed\n", pass - ok0, fail - bad0))
+end

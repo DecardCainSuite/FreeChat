@@ -96,4 +96,72 @@ ns.Module("filters", function()
         end)
         if block then ctx.block = true end
     end, 2)
+
+    -- typed repeats (0.8.x, off by default, spamTypes in the profile): drunk messages, duel requests and spell
+    -- links. Each kind is shown once per spamWindow seconds: drunk and duel lines per text (the game prints them as
+    -- system lines with no sender), spell links per author and spell. The client's own strings are the patterns
+    -- (idea from Leatrix Plus' drunk and duel filters: the game's DRUNK_MESSAGE_* and DUEL_REQUESTED globals).
+    local typed = nil
+    local function Typed()
+        -- rebuilt until the client's strings exist (they may be missing when first asked)
+        if typed and (#typed.drunk > 0 or typed.duel[1]) then return typed end
+        typed = { drunk = {}, duel = {} }
+        for i = 1, 4 do
+            typed.drunk[#typed.drunk + 1] = ns.Pattern(_G["DRUNK_MESSAGE_OTHER" .. i])
+            typed.drunk[#typed.drunk + 1] = ns.Pattern(_G["DRUNK_MESSAGE_ITEM_OTHER" .. i])
+        end
+        typed.duel[1] = ns.Pattern(_G.DUEL_REQUESTED)
+        return typed
+    end
+    -- pure: the kind of a line ("drunk", "duel", "spell") or nil
+    function ns.SpamKind(event, msg)
+        if type(msg) ~= "string" then return nil end
+        if event == "CHAT_MSG_SYSTEM" then
+            local t = Typed()
+            if ns.MatchAny(t.drunk, msg) then return "drunk" end
+            if ns.MatchAny(t.duel, msg) then return "duel" end
+            return nil
+        end
+        for _, e in ipairs(ns.PLAYER_EVENTS) do
+            if e == event then
+                if msg:find("|Hspell:", 1, true) then return "spell" end
+                return nil
+            end
+        end
+        return nil
+    end
+    local tseen, tcount = {}, 0
+    local function TPrune(now)
+        tcount = 0
+        for k, t in pairs(tseen) do if now - t > 300 then tseen[k] = nil else tcount = tcount + 1 end end
+    end
+    ns.AddRewriter({ "CHAT_MSG_SYSTEM", "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_CHANNEL", "CHAT_MSG_GUILD",
+        "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_INSTANCE_CHAT",
+        "CHAT_MSG_INSTANCE_CHAT_LEADER", "CHAT_MSG_COMMUNITIES_CHANNEL" }, function(ctx)
+        local P = ns.P()
+        local types = P.spamTypes
+        if type(types) ~= "table" then return end
+        local kind = ns.SpamKind(ctx.event, ctx.msg)
+        if not kind or not types[kind] then return end
+        local author = ns.Str(ctx.args[1]) or ""
+        if kind == "spell" and (author == "" or ns.Short(author) == ns.MyName()) then return end
+        local key
+        if kind == "spell" then
+            local id = ctx.msg:match("|Hspell:(%d+)") or ctx.msg:match("|Hspell:([^|]*)")
+            key = "spell\1" .. author .. "\1" .. tostring(id)
+        else
+            key = kind .. "\1" .. ctx.msg:lower():gsub("%s+", " ")
+        end
+        -- own decision per line: ns.Decide is keyed by line ID, and the repeat rule above already decided that line
+        local lineID = ctx.args[10]
+        local dkey = (lineID ~= nil and not ns.IsSecret(lineID)) and ("typed\1" .. tostring(lineID)) or nil
+        local block = ns.Decide(dkey, function()
+            local now = GetTime and GetTime() or 0
+            local last = tseen[key]
+            if last == nil then tcount = tcount + 1; if tcount > 500 then TPrune(now) end end
+            tseen[key] = now
+            return last ~= nil and (now - last) < (tonumber(P.spamWindow) or 30)
+        end)
+        if block then ctx.block = true end
+    end, 3)
 end)
