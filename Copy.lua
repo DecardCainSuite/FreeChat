@@ -80,6 +80,7 @@ local function BuildWindow()
     eb:SetMultiLine(true); eb:SetAutoFocus(false); eb:SetMaxLetters(0)
     UI.SetFont(eb, 13); eb:SetTextColor(unpack(C.text))
     eb:SetWidth(680)
+    win:HookScript("OnHide", function() eb:ClearFocus(); q:ClearFocus() end)   -- the keyboard does not stay in a hidden box
     eb:SetScript("OnEscapePressed", function() win:Hide() end)
     eb:SetScript("OnTextChanged", function(self, user) if user and self.value then self:SetText(self.value) end end)
     sf:SetScrollChild(eb)
