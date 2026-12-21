@@ -184,12 +184,19 @@ end
 -- ------------------------------------------------------------ setup
 ns.Module("comfort", function()
     -- chat bubbles: text size of the game's bubble font (0 = the game's)
+    -- the game's own size is read once per session (kept in memory only, never saved) and put back when the
+    -- setting returns to 0
+    local origPath, origSize, origFlags
     local function Bubbles()
         local size = tonumber(ns.P().bubbleSize) or 0
-        if size > 0 and ChatBubbleFont and ChatBubbleFont.SetFont then
-            local ok, path, _, flags = pcall(ChatBubbleFont.GetFont, ChatBubbleFont)
-            if ok and path then pcall(ChatBubbleFont.SetFont, ChatBubbleFont, path, size, flags or "") end
+        if not (ChatBubbleFont and ChatBubbleFont.SetFont and ChatBubbleFont.GetFont) then return end
+        if not origSize then
+            local ok, path, h, flags = pcall(ChatBubbleFont.GetFont, ChatBubbleFont)
+            if ok and path and tonumber(h) then origPath, origSize, origFlags = path, tonumber(h), flags or "" end
         end
+        if not origPath then return end
+        if size > 0 then pcall(ChatBubbleFont.SetFont, ChatBubbleFont, origPath, size, origFlags)
+        else pcall(ChatBubbleFont.SetFont, ChatBubbleFont, origPath, origSize, origFlags) end
     end
     Bubbles()
     ns.OnSetting(Bubbles)
