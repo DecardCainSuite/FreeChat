@@ -68,6 +68,12 @@ Chat, Combat, Guild, Gains and Whispers: as tabs of one window, or as separate w
 - Run the channels you own or moderate from a menu: invite, password, announcements, owner, moderators, kick, ban, unban (names with a space work).
 - Choose which window shows each channel and each kind of message on the **Channels** page: grouped and named as in the game's chat settings (Player messages, Combat, Player vs. Player, Other, Creature messages), one column per window, and a warning for what shows nowhere or twice.
 
+## Less noise
+
+- A tab with unread lines can pulse until you open it.
+- Repeated drunk messages, duel requests and spell links can be shown only once in a while.
+- **Tab contents** (Layout page): choose the kinds of messages each tab shows.
+
 ## Safe with the game
 
 Free Chat never replaces a function of the game's chat and never reads or changes a message the game keeps secret (encounters, challenge modes, PvP matches): those pass through untouched.
