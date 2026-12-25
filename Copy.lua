@@ -28,7 +28,11 @@ function ns.ReadLines(cf)
     local n = cf:GetNumMessages() or 0
     for i = 1, n do
         local ok, text = pcall(cf.GetMessageInfo, cf, i)
-        if ok and ns.Str(text) then out[#out + 1] = ns.PlainText(text) end
+        if ok and ns.Str(text) then
+            -- as shown on screen (the game's window keeps the full channel names)
+            if ns.NativeShortOn and ns.NativeShortOn() then text = ns.ShortChannels(text, "SHORT") end
+            out[#out + 1] = ns.PlainText(text)
+        end
     end
     return out
 end

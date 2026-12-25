@@ -594,3 +594,38 @@ do
     eq("all groups list has GUILD", (function() for _, g in ipairs(ns.AllGroups()) do if g == "GUILD" then return true end end return false end)(), true)
     io.write(string.format("tab contents: %d passed, %d failed\n", pass - ok0, fail - bad0))
 end
+
+-- 0.9.1: the short names never replace a chat window's AddMessage (it broke the game's own code after each line:
+-- endless "players have joined the battle." in battlegrounds); they are applied to the visible lines on redraw
+do
+    local ok0, bad0 = pass, fail
+    local cf = CreateFrame("Frame", "ChatFrame4")
+    local original, refresh, dirty = function() end, nil, 0
+    cf.AddMessage = original
+    cf.AddOnDisplayRefreshedCallback = function(_, fn) refresh = fn end
+    cf.MarkDisplayDirty = function() dirty = dirty + 1 end
+    local a, b, c = cf:CreateFontString(), cf:CreateFontString(), cf:CreateFontString()
+    cf.visibleLines = { a, b, c }
+    local frames = ns.ChatFrames
+    ns.ChatFrames = function() return { cf } end
+    ns.InstallNativeShort()
+    eq("AddMessage left alone", rawget(cf, "AddMessage"), original)
+    eq("redraw callback set", type(refresh), "function")
+    local first = refresh
+    ns.InstallNativeShort()
+    eq("callback set once", refresh, first)
+    eq("redraw asked", dirty, 2)
+    local T = "|Hchannel:channel:2|h[2. Trade - City]|h hi"
+    local function draw() a:SetText(T); b:SetText("7 players have joined the battle."); c:SetText(SECRET); refresh(cf) end
+    ns.P().nativeShort = true; ns.P().display.on = false
+    draw()
+    eq("short on screen", a:GetText(), "|Hchannel:channel:2|h[T]|h hi")
+    eq("other line kept", b:GetText(), "7 players have joined the battle.")
+    eq("secret line kept", c:GetText(), SECRET)
+    ns.P().nativeShort = false
+    draw()
+    eq("off: full name", a:GetText(), T)
+    ns.P().nativeShort = true
+    ns.ChatFrames = frames
+    io.write(string.format("native short: %d passed, %d failed\n", pass - ok0, fail - bad0))
+end
