@@ -106,6 +106,10 @@ eq("roll sort", sorted[1].name .. sorted[2].name .. sorted[3].name, "CAB")
 eq("item id", ns.ItemRollItemID("|cff1eff00|Hitem:19019:0:0|h[Thunderfury]|h|r"), 19019)
 local rs = ns.ItemRollSort({ { name = "Low", roll = 10, rank = 0 }, { name = "Win", roll = 5, rank = 2, winner = true }, { name = "Hi", roll = 90, rank = 1 } })
 eq("roll order winner first", rs[1].name .. rs[2].name .. rs[3].name, "WinLowHi")
+local sum = ns.ItemRollSummary({ { name = "Win", roll = 97, kind = "Need", winner = true }, { name = "Me", roll = 41, kind = "Need", mine = true }, { name = "C", roll = 12, kind = "Greed" }, { name = "D", kind = "Greed" } })
+eq("folded: my roll", sum.kind .. sum.roll, "Need41"); eq("folded: the others", sum.need .. "/" .. sum.greed, "1/2"); eq("folded: the winner", sum.winner.name, "Win"); eq("folded: not me", sum.won, false)
+sum = ns.ItemRollSummary({ { name = "C", roll = 12, kind = "Greed" } }, "Pass")
+eq("folded: passed", sum.kind .. sum.need .. sum.greed .. tostring(sum.roll), "Pass01nil")
 
 -- history
 eq("keep normal", ns.KeepSent("hello"), true)
