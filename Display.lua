@@ -352,25 +352,37 @@ end)
 
 -- ------------------------------------------------------------ short names in the game's own windows
 -- The channel prefix ("[3. Trade]") is written by the game before the line reaches AddMessage, and a message filter
--- cannot change it. So each chat window's AddMessage is wrapped (a pre-hook, as the chat addons Prat and Chatter do):
--- the text is shortened, then the game's own function is called with the same arguments. Only when the switch is on
--- and Free Chat is not drawing the text itself (then our text does the shortening). Secret lines pass untouched.
-local nativeWrapped = setmetatable({}, { __mode = "k" })
-local function WrapAdd(cf)
-    if nativeWrapped[cf] or type(cf.AddMessage) ~= "function" then return end
-    nativeWrapped[cf] = true
-    local orig = cf.AddMessage
-    cf.AddMessage = function(self, text, ...)
-        local p = ns.P()
-        if p.nativeShort and not p.display.on and type(text) == "string" and not ns.IsSecret(text) then
-            local ok, out = pcall(ns.ShortChannels, text, "SHORT")
-            if ok and type(out) == "string" then text = out end
+-- cannot change it. So the names are shortened on screen only: each time the game has redrawn a chat window it runs
+-- the callbacks given to AddOnDisplayRefreshedCallback, and ours rewrites the text of the visible lines. The game's
+-- own lines are not changed. Secret lines are left alone.
+--
+-- NEVER replace cf.AddMessage (done until 0.9.0): the game then runs the rest of its own code as Free Chat after each
+-- line. In a battleground the player names are secret, so BattlegroundChatFilters could not empty its list of
+-- arrivals and printed "7 players have joined the battle." on every frame, without end.
+function ns.NativeShortOn()
+    local p = ns.P()
+    return p.nativeShort and not p.display.on and true or false
+end
+local function ShortenVisible(cf)
+    if not ns.NativeShortOn() or type(cf.visibleLines) ~= "table" then return end
+    for _, line in ipairs(cf.visibleLines) do
+        local text = line:GetText()
+        if not ns.IsSecret(text) and type(text) == "string" then
+            local short = ns.ShortChannels(text, "SHORT")
+            if short ~= text then line:SetText(short) end
         end
-        return orig(self, text, ...)
     end
 end
+local nativeHooked = setmetatable({}, { __mode = "k" })
 function ns.InstallNativeShort()
-    for _, cf in ipairs(ns.ChatFrames() or {}) do WrapAdd(cf) end
+    for _, cf in ipairs(ns.ChatFrames() or {}) do
+        if not nativeHooked[cf] and type(cf.AddOnDisplayRefreshedCallback) == "function" then
+            nativeHooked[cf] = true
+            cf:AddOnDisplayRefreshedCallback(function(self) ns.Safe("native short", ShortenVisible, self) end)
+        end
+        -- redraw: the lines already there follow the setting
+        if cf.MarkDisplayDirty then cf:MarkDisplayDirty() end
+    end
 end
 ns.On("PLAYER_LOGIN", function() ns.Safe("native short", ns.InstallNativeShort) end)
 ns.OnSetting(function() ns.Safe("native short", ns.InstallNativeShort) end)

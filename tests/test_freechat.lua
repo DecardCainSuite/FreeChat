@@ -106,6 +106,10 @@ eq("roll sort", sorted[1].name .. sorted[2].name .. sorted[3].name, "CAB")
 eq("item id", ns.ItemRollItemID("|cff1eff00|Hitem:19019:0:0|h[Thunderfury]|h|r"), 19019)
 local rs = ns.ItemRollSort({ { name = "Low", roll = 10, rank = 0 }, { name = "Win", roll = 5, rank = 2, winner = true }, { name = "Hi", roll = 90, rank = 1 } })
 eq("roll order winner first", rs[1].name .. rs[2].name .. rs[3].name, "WinLowHi")
+local sum = ns.ItemRollSummary({ { name = "Win", roll = 97, kind = "Need", winner = true }, { name = "Me", roll = 41, kind = "Need", mine = true }, { name = "C", roll = 12, kind = "Greed" }, { name = "D", kind = "Greed" } })
+eq("folded: my roll", sum.kind .. sum.roll, "Need41"); eq("folded: the others", sum.need .. "/" .. sum.greed, "1/2"); eq("folded: the winner", sum.winner.name, "Win"); eq("folded: not me", sum.won, false)
+sum = ns.ItemRollSummary({ { name = "C", roll = 12, kind = "Greed" } }, "Pass")
+eq("folded: passed", sum.kind .. sum.need .. sum.greed .. tostring(sum.roll), "Pass01nil")
 
 -- history
 eq("keep normal", ns.KeepSent("hello"), true)
@@ -593,4 +597,39 @@ do
     eq("tab reset clears profile", ns.P().tabGroups.Guild, nil)
     eq("all groups list has GUILD", (function() for _, g in ipairs(ns.AllGroups()) do if g == "GUILD" then return true end end return false end)(), true)
     io.write(string.format("tab contents: %d passed, %d failed\n", pass - ok0, fail - bad0))
+end
+
+-- 0.9.1: the short names never replace a chat window's AddMessage (it broke the game's own code after each line:
+-- endless "players have joined the battle." in battlegrounds); they are applied to the visible lines on redraw
+do
+    local ok0, bad0 = pass, fail
+    local cf = CreateFrame("Frame", "ChatFrame4")
+    local original, refresh, dirty = function() end, nil, 0
+    cf.AddMessage = original
+    cf.AddOnDisplayRefreshedCallback = function(_, fn) refresh = fn end
+    cf.MarkDisplayDirty = function() dirty = dirty + 1 end
+    local a, b, c = cf:CreateFontString(), cf:CreateFontString(), cf:CreateFontString()
+    cf.visibleLines = { a, b, c }
+    local frames = ns.ChatFrames
+    ns.ChatFrames = function() return { cf } end
+    ns.InstallNativeShort()
+    eq("AddMessage left alone", rawget(cf, "AddMessage"), original)
+    eq("redraw callback set", type(refresh), "function")
+    local first = refresh
+    ns.InstallNativeShort()
+    eq("callback set once", refresh, first)
+    eq("redraw asked", dirty, 2)
+    local T = "|Hchannel:channel:2|h[2. Trade - City]|h hi"
+    local function draw() a:SetText(T); b:SetText("7 players have joined the battle."); c:SetText(SECRET); refresh(cf) end
+    ns.P().nativeShort = true; ns.P().display.on = false
+    draw()
+    eq("short on screen", a:GetText(), "|Hchannel:channel:2|h[T]|h hi")
+    eq("other line kept", b:GetText(), "7 players have joined the battle.")
+    eq("secret line kept", c:GetText(), SECRET)
+    ns.P().nativeShort = false
+    draw()
+    eq("off: full name", a:GetText(), T)
+    ns.P().nativeShort = true
+    ns.ChatFrames = frames
+    io.write(string.format("native short: %d passed, %d failed\n", pass - ok0, fail - bad0))
 end

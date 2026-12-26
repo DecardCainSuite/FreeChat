@@ -1,16 +1,17 @@
 -- Adapted from Need (version 0.9.13, by PXY), MIT licence: see LICENSE-Need.txt. The layout (two panels: the item
 -- on top with the time bar and the Need / Pass / Greed buttons; the rolls below, the winner's row highlighted) and
 -- the way the rolls are read (the game's loot history, updated as the rolls come in) follow Need. The code is
--- written again for Free Chat.
+-- written again for Free Chat. The one-line summary of the rolls and the room kept for other addons are Free Chat's own.
 
 local ADDON, ns = ...
 local UI = LibStub("LibFreeUI-1.0")
 local C = UI.C
 
 local W, PAD = 300, 8
-local TOP_H, ICON, BTN = 84, 44, 28
+local TOP_H, ICON, BTN = 76, 44, 28
 local NAME_W = 168                       -- the item name field, between the icon and the buttons
 local HEAD_H, ROW_H, BAR_H = 24, 18, 4
+local GAP = 4                            -- between the item, the other addons' part and the rolls
 local VISIBLE = 5                        -- rows shown without scrolling; more rows scroll (in a raid)
 local SHOW_AFTER = 8                     -- seconds a window stays after the game closed its roll
 local WHITE = "Interface\\Buttons\\WHITE8X8"
@@ -20,7 +21,9 @@ local ICONS = {
     Pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
 }
 local CLASS_TEX = "Interface\\TargetingFrame\\UI-Classes-Circles"
+local ARROW = "Interface\\Buttons\\Arrow-%s-Up"
 local frames, order = {}, {}             -- rollID -> frame ; rollIDs, oldest first
+local providers = {}                     -- other addons that draw between the item and the rolls: { name, fn }
 
 -- pure: the item number of an item link, or nil
 function ns.ItemRollItemID(link)
@@ -60,6 +63,19 @@ local function KindOf(state)
     return nil
 end
 
+-- pure: what the folded line says: my roll, the winner, and how many of the others chose Need and Greed.
+-- `list` comes from RollsFrom; `mine` is what I chose, when the list does not have it (Pass, or not told yet)
+function ns.ItemRollSummary(list, mine)
+    local s = { need = 0, greed = 0, kind = mine }
+    for _, r in ipairs(list or {}) do
+        if r.winner then s.winner = r end
+        if r.mine then s.kind, s.roll, s.won = r.kind, r.roll, r.winner == true
+        elseif r.kind == "Need" then s.need = s.need + 1
+        elseif r.kind == "Greed" then s.greed = s.greed + 1 end
+    end
+    return s
+end
+
 -- the rolls of one drop, read from the game's loot history (C_LootHistory), in the order of ns.ItemRollSort
 local function RollsFrom(info)
     local out = {}
@@ -79,6 +95,7 @@ local function RollsFrom(info)
                         class = type(class) == "string" and class or nil,
                         roll = type(roll) == "number" and roll or nil,
                         winner = Clean(r.isWinner) == true,
+                        mine = Clean(r.isSelf) == true,
                     }
                 end
             end
@@ -178,6 +195,55 @@ local function MakeRow(content, i)
     return row
 end
 
+-- the line above the rolls: my choice and my number, the winner, the others' Need and Greed, and the arrow. A click
+-- anywhere on it folds or unfolds the rolls of every window
+local function MakeSummary(f)
+    local b = CreateFrame("Button", nil, f.results)
+    b:SetHeight(HEAD_H); b:SetPoint("TOPLEFT"); b:SetPoint("TOPRIGHT")
+    local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.05)
+    local function Icon(tex, x)
+        local t = b:CreateTexture(nil, "ARTWORK"); t:SetSize(15, 15); t:SetPoint("LEFT", x, 0)
+        if tex then t:SetTexture(tex) end
+        return t
+    end
+    local function Text(x, w, size)
+        local t = b:CreateFontString(nil, "OVERLAY"); UI.SetFont(t, size)
+        t:SetPoint("LEFT", x, 0); t:SetWidth(w); t:SetJustifyH("LEFT"); t:SetWordWrap(false)
+        return t
+    end
+    b.mine = Icon(nil, PAD); b.roll = Text(28, 34, 14)
+    b.won = b:CreateTexture(nil, "BACKGROUND"); b.won:SetAllPoints(); b.won:SetColorTexture(1, 0.8, 0.2, 0.16); b.won:Hide()
+    b.winner = Text(66, 118, 12)
+    b.needIcon = Icon(ICONS.Need, W - 108); b.need = Text(W - 90, 20, 12)
+    b.greedIcon = Icon(ICONS.Greed, W - 66); b.greed = Text(W - 48, 20, 12)
+    b.arrow = b:CreateTexture(nil, "ARTWORK"); b.arrow:SetSize(14, 14); b.arrow:SetPoint("RIGHT", -6, 0)
+    b:SetScript("OnClick", function()
+        ns.P().itemRollsFolded = not ns.P().itemRollsFolded
+        ns.Changed()
+    end)
+    return b
+end
+
+local function DrawSummary(f, folded)
+    local b, s = f.summary, ns.ItemRollSummary(f.rolls, f.choice)
+    b.mine:SetTexture(ICONS[s.kind] or ICONS.Need)
+    b.mine:SetDesaturated(s.kind == nil); b.mine:SetAlpha(s.kind and 1 or 0.35)
+    b.roll:SetText(s.roll or "-")
+    b.roll:SetTextColor(unpack(s.roll and C.text or C.dim))
+    b.won:SetShown(s.won and true or false)
+    local w = s.winner
+    b.winner:SetText(w and (s.won and "You win" or w.name .. "  " .. (w.roll or "")) or "")
+    local cls = w and w.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[w.class]
+    if cls then b.winner:SetTextColor(cls.r, cls.g, cls.b) else b.winner:SetTextColor(unpack(C.text)) end
+    for key, n in pairs({ need = s.need, greed = s.greed }) do
+        b[key]:SetText(n); b[key]:SetTextColor(unpack(n > 0 and C.text or C.dim))
+        b[key .. "Icon"]:SetAlpha(n > 0 and 1 or 0.35)
+    end
+    b.arrow:SetTexture(ARROW:format(folded and "Down" or "Up"))
+    b.arrow:SetPoint("RIGHT", -6, folded and -3 or 3)            -- the picture is not centred in its file
+end
+
+local Draw
 local function Make(id)
     local f = Panel(UIParent, "FreeChatItemRoll" .. id)
     f:SetSize(W, TOP_H); f:SetFrameStrata("DIALOG"); f:SetClampedToScreen(true)
@@ -223,16 +289,17 @@ local function Make(id)
             if f.rollID and RollOnLoot then
                 local t = (self.kind == "Need" and 1) or (self.kind == "Greed" and 2) or 0
                 pcall(RollOnLoot, f.rollID, t)
+                f.choice = self.kind; Draw(f)       -- shown at once; the game's own answer replaces it
             end
         end)
     end
 
-    -- the rolls panel, under the top one
+    -- the room for other addons, then the rolls panel (Draw places both)
+    f.slot = CreateFrame("Frame", nil, f)
+    f.slot:SetPoint("TOPLEFT", 0, -(TOP_H + GAP)); f.slot:SetSize(W, 1)
+    f.slots, f.slotH = {}, 0
     f.results = Panel(f)
-    f.results:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(TOP_H + 4))
-    f.results:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -(TOP_H + 4))
-    f.head = f.results:CreateFontString(nil, "OVERLAY"); UI.SetFont(f.head, 12)
-    f.head:SetPoint("TOPLEFT", PAD, -7); f.head:SetPoint("RIGHT", -PAD, 0); f.head:SetJustifyH("LEFT"); f.head:SetWordWrap(false)
+    f.summary = MakeSummary(f)
     -- the rows sit in a scroll area under the header: it grows to VISIBLE rows, then scrolls
     f.scroll = CreateFrame("ScrollFrame", nil, f.results)
     f.scroll:SetPoint("TOPLEFT", 0, -HEAD_H); f.scroll:SetPoint("TOPRIGHT", 0, -HEAD_H)
@@ -261,25 +328,43 @@ local function Make(id)
     return f
 end
 
--- redraw the rolls panel from f.rolls (already in order): one row per roll, the panel grows to VISIBLE rows
-local function Draw(f)
+-- ask the other addons for their part of this window: each one draws in its own frame and says how high it is
+local function Fill(f)
+    local y = 0
+    for _, p in ipairs(providers) do
+        local host = f.slots[p.name]
+        if not host then host = CreateFrame("Frame", nil, f.slot); f.slots[p.name] = host end
+        local ok, h
+        if f.link then ok, h = pcall(p.fn, host, f.link, W) end
+        if ok and type(h) == "number" and h > 0 then
+            host:ClearAllPoints(); host:SetPoint("TOPLEFT", 0, -y); host:SetSize(W, h); host:Show()
+            y = y + h + GAP
+        else host:Hide() end
+    end
+    f.slotH = y
+    f.slot:SetHeight(math.max(1, y)); f.slot:SetShown(y > 0)
+end
+
+-- redraw the rolls panel from f.rolls (already in order): the summary line, and one row per roll when unfolded (the
+-- panel grows to VISIBLE rows). From top to bottom: the item, the other addons' part, the rolls
+function Draw(f)
     local list = f.rolls or {}
     local n = #list
-    local shown = math.min(n, VISIBLE)
-    if n == 0 then
-        f.results:Hide(); f:SetHeight(TOP_H)
+    local folded = ns.P().itemRollsFolded and true or false
+    local shown = folded and 0 or math.min(n, VISIBLE)
+    local top = TOP_H + GAP + f.slotH
+    if n == 0 and not f.choice then
+        f.results:Hide(); f:SetHeight(top - GAP)
     else
-        f.results:Show()
-        f.results:SetHeight(HEAD_H + shown * ROW_H + 6)
-        f.scroll:SetHeight(shown * ROW_H)
-        f:SetHeight(TOP_H + 4 + HEAD_H + shown * ROW_H + 6)
+        local h = HEAD_H + (shown > 0 and shown * ROW_H + 6 or 0)
+        f.results:ClearAllPoints()
+        f.results:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -top); f.results:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -top)
+        f.results:SetHeight(h); f.results:Show()
+        f.scroll:SetShown(shown > 0)
+        f.scroll:SetHeight(math.max(1, shown * ROW_H))
+        f:SetHeight(top + h)
         f.content:SetHeight(math.max(ROW_H, n * ROW_H))
-        if list[1].winner then
-            f.head:SetText(list[1].name .. " wins  " .. (list[1].roll or ""))
-        else
-            f.head:SetText("Rolls  " .. n)
-        end
-        f.head:SetTextColor(unpack(C.text))
+        DrawSummary(f, folded)
         -- keep the scroll inside the list when rolls go away (a new series)
         local max = math.max(0, n - VISIBLE) * ROW_H
         if f.scroll:GetVerticalScroll() > max then f.scroll:SetVerticalScroll(max) end
@@ -317,7 +402,7 @@ local function Show(rollID, rollTime)
         end
     end
     f.rollID = rollID
-    f.rolls = nil; f.hideAt = nil; f.enc = nil; f.key = nil
+    f.rolls = nil; f.hideAt = nil; f.enc = nil; f.key = nil; f.choice = nil
 
     local ok, icon, name, _, quality, _, canNeed, canGreed = pcall(GetLootRollItemInfo, rollID)
     local okL, link = pcall(GetLootRollItemLink, rollID)
@@ -341,8 +426,24 @@ local function Show(rollID, rollTime)
     f.ends = GetTime() + f.total
     f.bar:SetWidth(NAME_W - 2)
     f:Show()
+    Fill(f)
     Draw(f)
 end
+
+-- for other addons: draw something between the item and the rolls of each window.
+--   FreeChatItemRolls.Register("Name", function(host, link, width) ... return height end)   nil or 0: nothing to show
+--   FreeChatItemRolls.Refresh()   ask again, when what they show has changed
+FreeChatItemRolls = {
+    Register = function(name, fn)
+        if type(name) ~= "string" or type(fn) ~= "function" then return end
+        for i, p in ipairs(providers) do if p.name == name then table.remove(providers, i); break end end
+        providers[#providers + 1] = { name = name, fn = fn }
+        FreeChatItemRolls.Refresh()
+    end,
+    Refresh = function()
+        for _, f in ipairs(Shown()) do Fill(f); Draw(f) end
+    end,
+}
 
 local function Close(rollID)
     local f = frames[rollID]
@@ -366,6 +467,8 @@ local function OnHistory(enc, key)
         if f and f:IsShown() and f.itemID == id and (f.enc == nil or (f.enc == enc and f.key == key)) then
             f.enc, f.key = enc, key
             f.rolls = RollsFrom(info)
+            local S = Enum and Enum.EncounterLootDropRollState
+            if S and Clean(info.playerRollState) == S.Pass then f.choice = "Pass" end
             Draw(f)
             return
         end
@@ -432,6 +535,9 @@ ns.Module("itemrolls", function()
     if type(hooksecurefunc) == "function" and type(GroupLootContainer_Update) == "function" then
         hooksecurefunc("GroupLootContainer_Update", function() ns.ApplyNativeRolls() end)
     end
-    ns.OnSetting(function() ns.ApplyNativeRolls() end)
+    ns.OnSetting(function()
+        ns.ApplyNativeRolls()
+        for _, f in ipairs(Shown()) do Draw(f) end
+    end)
     ns.ApplyNativeRolls()
 end)

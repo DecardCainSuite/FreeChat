@@ -1,3 +1,12 @@
+## Free Chat 0.10.0
+
+- **Item rolls on one line**: under each item, one line shows your choice and your number, the winner, and how many of the others chose Need and Greed. Click it to unfold who rolled what, and again to fold it; your choice is remembered (also in Chat > Rolls and whispers).
+- **With Free BiS**: its strip (rank and gain for each spec) sits between the item and the rolls.
+
+## Free Chat 0.9.1
+
+- **Battlegrounds**: "7 players have joined the battle." (or "have left the battle") no longer repeats without end when you enter a battleground. The short channel names in the game's windows are now applied on screen only, so the game's own chat code is left untouched.
+
 ## Free Chat 0.9.0
 
 - **Chat tools**: a tab with unread lines can pulse until you open it (Look, off by default); repeated drunk messages, duel requests and spell links can be shown once per repeat window (Cleaning, off by default); Layout > Tab contents chooses the kinds of messages each tab shows.
