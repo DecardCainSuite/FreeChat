@@ -57,6 +57,7 @@ A thin bar on top of the window that shows loot: **gold per hour**, **XP per hou
 
 - Your name, your other characters' names and your own words are highlighted, with an optional sound and a short message on screen. Every mention is kept in a list.
 - `/roll` results in a small table, best first.
+- **Item rolls** on one line under each item: your choice and number, the winner, and how many of the others chose Need and Greed. Click it to see who rolled what.
 
 ## Ready-made chat windows
 
