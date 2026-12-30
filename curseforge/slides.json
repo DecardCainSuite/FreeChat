@@ -14,8 +14,13 @@
    "shots": [
     {
      "id": "hero",
-     "what": "The chat with its tabs Chat, Combat, Guild, Gains, Whispers",
-     "tag": "5 ready-made tabs"
+     "what": "The Chat tab, with sample messages",
+     "tag": "Your chat windows"
+    },
+    {
+     "id": "gains2",
+     "what": "The Gains tab",
+     "tag": "Gains"
     }
    ]
   },
