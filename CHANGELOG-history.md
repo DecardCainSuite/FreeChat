@@ -2,6 +2,10 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free Chat 0.10.3
+
+- **Main chat window**: with the Free UI layout, a place or a size you save in the game's Edit Mode is kept. It used to go back to the layout's place at once.
+
 ## Free Chat 0.10.2
 
 - **Your own messages** are recognised by your full name (first name and surname): they no longer count as mentions or play a sound, and players with the same first name are not taken for you.
