@@ -84,4 +84,4 @@ Free Chat never replaces a function of the game's chat and never reads or change
 
 `/fchat` options · `/fchat copy` · `/fchat mentions` · `/fchat rolls` · `/fchat setup` · `/fchat ledger reset`
 
-Part of the **Free suite** (Free Hub, Free UI, Free Unit Frames, Free Bars, Free Swing, Free Minimap, Free Nameplates, Free Tooltip, Free Bags, Free Data Bars, Free Threat, Free Auras, Free Auction, Free Guild, Free LFG, Free Rank, Free BiS, Free QoL, Free Bugs): options open in Free Hub when it is installed.
+Part of the **Free suite** (Free Hub, Free UI, Free Unit Frames, Free Bars, Free Swing, Free Minimap, Free Nameplates, Free Tooltip, Free Bags, Free Data Bars, Free Threat, Free Auras, FreeAuction, Free Guild, Free LFG, FreeRank, FreeBiS, Free QoL, Free Bugs): options open in Free Hub when it is installed.
