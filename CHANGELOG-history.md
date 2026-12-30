@@ -2,6 +2,10 @@
 
 Newest first. Each release's notes come from `CHANGELOG.md` at the time it was published.
 
+## Free Chat 0.10.1
+
+- **Drop-down lists in Free Hub**: clicking a line of an open list works again.
+
 ## Free Chat 0.10.0
 
 - **Item rolls on one line**: under each item, one line shows your choice and your number, the winner, and how many of the others chose Need and Greed. Click it to unfold who rolled what, and again to fold it; your choice is remembered (also in Chat > Rolls and whispers).
