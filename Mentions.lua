@@ -22,7 +22,7 @@ function ns.BuildMentionWords()
         w = w and w:gsub("^%s+", ""):gsub("%s+$", "")
         if w and #w >= 3 and not seen[w:lower()] then seen[w:lower()] = true; words[#words + 1] = { w = w, pat = WordPattern(w) } end
     end
-    add(ns.MyName())
+    add(ns.MyFirstName())
     local db = ns.GetDB()
     for _, n in ipairs(db and db.account.myNames or {}) do add(n) end
     for w in (ns.P().mentionWords or ""):gmatch("[^,]+") do add(w) end
@@ -152,7 +152,7 @@ ns.Module("mentions", function()
     -- remember this character's name for the mentions of the other characters of the account
     local db = ns.GetDB()
     db.account.myNames = db.account.myNames or {}
-    local me, found = ns.MyName(), false
+    local me, found = ns.MyFirstName(), false
     for _, n in ipairs(db.account.myNames) do if n == me then found = true end end
     if not found and me ~= "" then table.insert(db.account.myNames, me) end
     ns.BuildMentionWords()

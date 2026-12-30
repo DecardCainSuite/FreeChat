@@ -96,6 +96,19 @@ eq("mention stored", FreeChatDB.account.mentions[1] and FreeChatDB.account.menti
 eq("mention sound", SOUNDS, 1)
 FIRE("CHAT_MSG_GUILD", "hey Decard", "Decard")
 eq("own message ignored", #FreeChatDB.account.mentions, 1)
+-- the client gives the first name and the surname apart; the author of a message has them together
+do
+    local one = UnitName
+    UnitName = function(u) if u == "party1" then return "Decard", "Other" elseif u == "party2" then return "Decard", "Third" end return "Decard", "Exe" end
+    eq("my full name", ns.MyName(), "Decard Exe")
+    FIRE("CHAT_MSG_GUILD", "hey Decard", "Decard Exe-Realm")
+    eq("own message ignored, full name", #FreeChatDB.account.mentions, 1)
+    FIRE("CHAT_MSG_GUILD", "hey Decard", "Decard Other-Realm")
+    eq("same first name, another player", FreeChatDB.account.mentions[1].who, "Decard Other-Realm")
+    eq("full name of a unit", ns.UnitFull("party1"), "Decard Other")
+    table.remove(FreeChatDB.account.mentions, 1)
+    UnitName = one
+end
 
 -- rolls
 local n, roll, lo, hi = ns.ParseRoll("Megas Magisos rolls 57 (1-100)")

@@ -195,9 +195,8 @@ end)
 local function WhisperUnit(unit, text)
     if not ns.Allowed("tell") then ns.HeldBack("/tt and /tf") return end
     if not (UnitExists(unit) and UnitIsPlayer(unit)) then ns.Print("no player " .. unit .. ".") return end
-    local name, realm = UnitName(unit)
-    if ns.IsSecret(name) or not name then return end
-    if realm and realm ~= "" and not ns.IsSecret(realm) then name = name .. "-" .. realm end
+    local name = ns.UnitFull(unit)     -- the second value of UnitName is the surname on this client
+    if not name then return end
     Open(name)
     text = text and text:gsub("^%s+", "")
     if text and text ~= "" then

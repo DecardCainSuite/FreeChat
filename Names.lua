@@ -9,6 +9,7 @@
 local ADDON, ns = ...
 
 local cache = {}          -- [short name] = { class, level, rank, note, main, guild }
+local firsts = {}         -- [first name] = full name of the unit seen with it, false when two players have it
 local said = {}           -- [short name] = { lines (newest last) }
 local saidOrder = {}
 
@@ -62,8 +63,12 @@ local function ReadFriends()
 end
 local function ReadUnit(unit)
     if not (UnitExists(unit) and UnitIsPlayer(unit)) then return end
-    local name = UnitName(unit)
-    if ns.IsSecret(name) then return end
+    local name = ns.UnitFull(unit)
+    if not name then return end
+    local first = name:match("^(%S+) ")
+    if first then
+        if firsts[first] == nil then firsts[first] = name elseif firsts[first] ~= name then firsts[first] = false end
+    end
     local _, class = UnitClass(unit)
     Put(name, class, UnitLevel(unit))
 end
@@ -80,7 +85,7 @@ end
 
 -- ------------------------------------------------------------ colouring names in messages (pure)
 local function Coloured(name)
-    local e = cache[name]
+    local e = cache[name] or (firsts[name] and cache[firsts[name]])   -- a first name alone, when it can only be one player
     if e and e.class then return "|c" .. ns.ClassHex(e.class) .. name .. "|r" end
 end
 

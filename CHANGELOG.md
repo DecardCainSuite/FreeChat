@@ -1,3 +1,9 @@
+## Free Chat 0.10.2
+
+- **Your own messages** are recognised by your full name (first name and surname): they no longer count as mentions or play a sound, and players with the same first name are not taken for you.
+- **/tt and /tf** whisper your target or focus by its full name.
+- **Name colours**: two players with the same first name no longer share a class colour.
+
 ## Free Chat 0.10.1
 
 - **Drop-down lists in Free Hub**: clicking a line of an open list works again.

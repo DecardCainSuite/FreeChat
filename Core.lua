@@ -177,7 +177,25 @@ function ns.Short(name)
     if not name then return nil end
     return name:match("^([^%-]+)") or name
 end
-function ns.MyName() return UnitName and UnitName("player") or "" end
+-- "First Surname" of a unit. UnitName gives the two parts apart on this client, the author of a message has them
+-- together, and two players can have the same first name.
+function ns.UnitFull(unit)
+    local first, surname
+    if UnitName then first, surname = UnitName(unit) end
+    first, surname = ns.Str(first), ns.Str(surname)
+    if first and surname and surname ~= "" and not first:find(" ", 1, true) then return first .. " " .. surname end
+    return first
+end
+local myName
+function ns.MyName()
+    if myName then return myName end
+    local LFP = LibStub and LibStub("LibFreeProfiles-1.0", true)
+    local n = LFP and LFP.FullName and LFP.FullName()
+    if not (n and n:find(" ", 1, true)) then n = ns.UnitFull("player") or "" end
+    if n:find(" ", 1, true) then myName = n end   -- the surname can still be missing while the game loads
+    return n
+end
+function ns.MyFirstName() return UnitName and UnitName("player") or "" end   -- what people write in a message
 
 function ns.ClassHex(classToken)
     local c = classToken and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classToken]
