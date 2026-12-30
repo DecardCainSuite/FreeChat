@@ -12,9 +12,10 @@
 
 1. `images/fchat_1.png` — **Free Chat** — The game's own chat, easier to read and quicker to answer. It keeps Blizzard's chat windows: Edit Mode, the combat log and other addons keep working.
 2. `images/fchat_2.png` — **Gains, in short lines** — Loot, XP, reputation, skills and money as one short line each, in any client language.
-3. `images/fchat_3.png` — **Answer in one click** — The last people who whispered you, as buttons above the typing box, with unread counts.
+3. `images/fchat_3.png` — **Answer in one click** — The last people who whispered you, as buttons under the typing box, with unread counts.
 4. `images/fchat_4.png` — **Names and links** — Hover a name in chat: class, level, guild rank, note, the main they are an alt of. Web addresses become clickable and open a copy box.
 5. `images/fchat_5.png` — **Every message in its window** — One grid, sorted like the game's chat settings: click to show or hide a kind of message in a window.
+6. `images/fchat_6.png` — **Loot rolls** — One small window per item: Need, Greed or Pass, the time left, and who rolled what.
 
 The slides have dashed frames waiting for screenshots: see `curseforge/shots/README.md`, then run `python3 curseforge/build_gallery.py` from the repo root.
 
@@ -38,7 +39,7 @@ A thin bar on top of the window that shows loot: **gold per hour**, **XP per hou
 
 ## Answer faster
 
-- **Reply bar**: the last people who whispered you, as buttons above the typing box, with how many whispers are unread. One click answers, even when the name has a space.
+- **Reply bar**: the last people who whispered you, as buttons under the typing box, with how many whispers are unread. One click answers, even when the name has a space.
 - **Up / Down** bring back what you sent, kept between sessions.
 
 ## Typing box

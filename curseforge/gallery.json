@@ -12,7 +12,7 @@
  {
   "file": "images/fchat_3.png",
   "title": "Answer in one click",
-  "text": "The last people who whispered you, as buttons above the typing box, with unread counts."
+  "text": "The last people who whispered you, as buttons under the typing box, with unread counts."
  },
  {
   "file": "images/fchat_4.png",
@@ -23,5 +23,10 @@
   "file": "images/fchat_5.png",
   "title": "Every message in its window",
   "text": "One grid, sorted like the game's chat settings: click to show or hide a kind of message in a window."
+ },
+ {
+  "file": "images/fchat_6.png",
+  "title": "Loot rolls",
+  "text": "One small window per item: Need, Greed or Pass, the time left, and who rolled what."
  }
 ]

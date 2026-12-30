@@ -18,7 +18,7 @@ A thin bar on top of the window that shows loot: **gold per hour**, **XP per hou
 
 ## Answer faster
 
-- **Reply bar**: the last people who whispered you, as buttons above the typing box, with how many whispers are unread. One click answers, even when the name has a space.
+- **Reply bar**: the last people who whispered you, as buttons under the typing box, with how many whispers are unread. One click answers, even when the name has a space.
 - **Up / Down** bring back what you sent, kept between sessions.
 
 ## Links and copy

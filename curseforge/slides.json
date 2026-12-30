@@ -37,7 +37,7 @@
   },
   {
    "title": "Answer in one click",
-   "text": "The last people who whispered you, as buttons above the typing box, with unread counts.",
+   "text": "The last people who whispered you, as buttons under the typing box, with unread counts.",
    "bullets": [
     "Works with names that have a space",
     "Up / Down bring back what you sent, kept between sessions",
@@ -46,12 +46,7 @@
    "shots": [
     {
      "id": "reply",
-     "what": "Typing box open, the reply bar above it with 2-3 names",
-     "tag": "Reply bar"
-    },
-    {
-     "id": "inbox",
-     "what": "The summary line after a fight: \"3 whispers while you were fighting\""
+     "what": "Typing box open, the reply bar under it with 3 names"
     }
    ]
   },
@@ -76,11 +71,10 @@
    ]
   },
   {
-   "title": "Mentions and rolls",
+   "title": "Mentions",
    "text": "Your name, your characters and your own words are highlighted, with a sound and a short message on screen.",
    "bullets": [
     "Every mention kept in a list: `/fchat mentions`",
-    "`/roll` results in a small table, best first",
     "A copy button on every chat window"
    ],
    "shots": [
@@ -88,10 +82,6 @@
      "id": "mention",
      "what": "A highlighted mention in Guild chat and the message at the top of the screen",
      "tag": "Mentions"
-    },
-    {
-     "id": "rolls",
-     "what": "The roll table after a loot roll"
     }
    ]
   },
@@ -108,6 +98,25 @@
      "id": "channels",
      "what": "Free Chat options, Layout › Channels page",
      "tag": "Channels"
+    }
+   ]
+  },
+  {
+   "title": "Loot rolls",
+   "text": "One small window per item: Need, Greed or Pass, the time left, and who rolled what.",
+   "bullets": [
+    "The winner on one line, every roll in one click",
+    "Main spec and off spec told apart",
+    "`/roll` results in a table, best first"
+   ],
+   "shots": [
+    {
+     "id": "itemroll",
+     "what": "The window of an item being rolled, with its rolls"
+    },
+    {
+     "id": "rolls",
+     "what": "The table of /roll results"
     }
    ]
   }
