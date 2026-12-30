@@ -644,5 +644,27 @@ do
     eq("off: full name", a:GetText(), T)
     ns.P().nativeShort = true
     ns.ChatFrames = frames
-    io.write(string.format("native short: %d passed, %d failed\n", pass - ok0, fail - bad0))
+    -- 0.10.3: window 1 moved in Edit Mode keeps its place (Free UI layout)
+do
+    local p, c = ns.P(), ChatFrame1
+    p.windowLayout, p.freeLayout = "FREEUI:Guild", { point = "BOTTOMLEFT", x = 4, y = 4, w = 544, h = 231 }
+    c.SetPoint = function(s, _, _, _, x, y) s.x, s.y = x, y end
+    c.SetSize = function(s, w, h) s.w, s.h = w, h end
+    c.GetLeft = function(s) return s.x end; c.GetBottom = function(s) return s.y end
+    c.GetWidth = function(s) return s.w end; c.GetHeight = function(s) return s.h end
+    c.GetRight = function(s) return s.x and s.x + s.w end; c.GetTop = function(s) return s.y and s.y + s.h end
+    c.x, c.y, c.w, c.h = 100, 100, 300, 100
+    local function run() local t = TIMERS or {}; TIMERS = {}; for _, f in ipairs(t) do pcall(f) end end
+    FIRE("PLAYER_ENTERING_WORLD"); run()
+    local home = c.x
+    eq("main on the layout", c.x < 60 and c.w > 450, true)
+    CALLBACKS["EditMode.Enter"](); c.x = 700; FIRE("EDIT_MODE_LAYOUTS_UPDATED"); run(); eq("not pulled back while editing", c.x, 700)
+    c.x = 0; CALLBACKS["EditMode.Exit"](); run(); eq("not saved: layout place", c.x, home)
+    CALLBACKS["EditMode.Enter"](); CALLBACKS["EditMode.SavedLayouts"](); CALLBACKS["EditMode.Exit"](); run()
+    eq("saved for something else: nothing kept", p.freeLayout.moved, nil)
+    CALLBACKS["EditMode.Enter"](); c.x, c.w = 700, 420; CALLBACKS["EditMode.SavedLayouts"](); CALLBACKS["EditMode.Exit"]()
+    c.x = 0; run(); eq("saved: kept", c.x .. " " .. c.w, "700 420")
+    c.x, c.w = 0, 100; FIRE("PLAYER_ENTERING_WORLD"); run(); eq("after a reload", c.x .. " " .. c.w, "700 420")
+end
+io.write(string.format("native short: %d passed, %d failed\n", pass - ok0, fail - bad0))
 end

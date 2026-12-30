@@ -257,7 +257,11 @@ local function Fit(cf, e, noEdit)
     cf:SetSize(math.max(100, math.floor(R - L + 0.5)), math.max(60, math.floor(T - B + 0.5)))
 end
 local function PlaceMain(cf, e)
-    Fit(cf, e)
+    -- 0.10.3: moved or resized by the player in Edit Mode: that place wins until the layout is applied again
+    local m = e.moved
+    if m then
+        cf:ClearAllPoints(); cf:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", m.x, m.y); cf:SetSize(m.w, m.h)
+    else Fit(cf, e) end
     Save(cf)
 end
 
@@ -307,13 +311,33 @@ function ns.ApplyFreeLayout(layout)
     if FCFDock_SelectWindow and GENERAL_CHAT_DOCK then pcall(FCFDock_SelectWindow, GENERAL_CHAT_DOCK, ChatFrame1) end
 end
 
+-- 0.10.3: window 1 can only be moved in the game's Edit Mode, and it came back to the layout's place right after.
+-- What the player saves there is kept. Only Edit Mode's own notices are listened to; none of its code is called.
+local editFrom
+local function MainRect()
+    local cf = ChatFrame1
+    local x, y = cf:GetLeft(), cf:GetBottom()
+    return x and y and { x = x, y = y, w = cf:GetWidth(), h = cf:GetHeight() } or nil
+end
+local function OnFreeLayout(p)
+    return p.freeLayout and type(p.windowLayout) == "string" and p.windowLayout:find("^FREEUI") ~= nil
+end
+local function EditSaved()
+    local p, now = ns.P(), MainRect()
+    if not (editFrom and now and OnFreeLayout(p)) then return end
+    for k, v in pairs(now) do
+        if math.abs(v - editFrom[k]) > 1.5 then p.freeLayout.moved = now; editFrom = now; return end
+    end
+end
+
 -- window 1 back in its Free UI place after Edit Mode or a loading screen
 local function MainBack()
+    if editFrom then return end   -- Edit Mode is open: the player may be moving it
     local p = ns.P()
     local e = p.freeLayout
     if not e or type(p.windowLayout) ~= "string" or not p.windowLayout:find("^FREEUI") or InCombatLockdown() then return end
     C_Timer.After(0.5, function()
-        if InCombatLockdown() then return end
+        if InCombatLockdown() or editFrom then return end
         PlaceMain(ChatFrame1, e)
         -- the extra windows of the layout keep their side button bar hidden
         for name in pairs(FREEUI_KEYS) do
@@ -377,6 +401,12 @@ ns.Module("windows", function()
     end)
     ns.On("EDIT_MODE_LAYOUTS_UPDATED", MainBack)
     ns.On("PLAYER_ENTERING_WORLD", MainBack)
+    if EventRegistry and EventRegistry.RegisterCallback then
+        local owner = {}
+        EventRegistry:RegisterCallback("EditMode.Enter", function() editFrom = MainRect() end, owner)
+        EventRegistry:RegisterCallback("EditMode.SavedLayouts", EditSaved, owner)
+        EventRegistry:RegisterCallback("EditMode.Exit", function() editFrom = nil; MainBack() end, owner)
+    end
     C_Timer.After(6, function() if not InCombatLockdown() then ns.AskLayout(false) end end)
 end)
 
