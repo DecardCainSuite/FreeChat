@@ -1,3 +1,7 @@
+## Free Chat 0.10.4
+
+- **New icon**: the whole Free suite has new icons, one object per addon in the same colours, easier to tell apart in the AddOns list and in Free Hub.
+
 ## Free Chat 0.10.3
 
 - **Main chat window**: with the Free UI layout, a place or a size you save in the game's Edit Mode is kept. It used to go back to the layout's place at once.
