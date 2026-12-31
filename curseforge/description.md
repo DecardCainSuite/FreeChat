@@ -25,63 +25,62 @@ The slides have dashed frames waiting for screenshots: see `curseforge/shots/REA
 
 # Free Chat
 
-The game's own chat, made easier to read and to answer, for WoW Forever. Free Chat keeps Blizzard's chat windows (Edit Mode, the combat log and other addons keep working) and adds what they lack.
+![Chat window with a clickable link and the copy box](https://raw.githubusercontent.com/DecardCainSuite/FreeChat/main/curseforge/page/chat.webp)
 
-## Gains, in short lines
+The game's chat, with the things I found missing. It is still Blizzard's chat underneath, so Edit Mode, the combat log and your other chat addons keep working.
 
-- Loot: `+ [Linen Cloth] x3`. Others' loot is dimmed.
-- XP with the mob's name and the rested bonus, reputation up and down, skills, money, currencies and quest rewards, each one line.
-- Works in every client language: the lines are read with the game's own message formats.
+### Answer the right person
 
-## Session ledger
+The last people who whispered you are buttons under the typing box, with a count of unread messages. Press Tab to go from one to the next.
 
-A thin bar on top of the window that shows loot: **gold per hour**, **XP per hour**, **time to the next level**, reputation gained and good items of the session. Hover it for the details (gold earned and spent, XP, items, reputation per faction). A session starts when you log in; a /reload keeps it.
+![Reply bar with three names](https://raw.githubusercontent.com/DecardCainSuite/FreeChat/main/curseforge/page/reply.webp)
 
-## Answer faster
+### A tab for what you gain
 
-- **Reply bar**: the last people who whispered you, as buttons under the typing box, with how many whispers are unread. One click answers, even when the name has a space.
-- **Up / Down** bring back what you sent, kept between sessions.
+Loot, XP, reputation and money, one short line each. The bar on top shows gold per hour, XP per hour and the time left to your next level.
 
-## Typing box
+![The Gains tab](https://raw.githubusercontent.com/DecardCainSuite/FreeChat/main/curseforge/page/gains.webp)
 
-- Flat box in the colour of the channel you write in, with a short label ("1. GENERAL", "TO Name", Battle.net friends included) and a character counter.
-- The text starts right after the label.
+### Loot rolls
 
-## Links and copy
+One small window per item: roll, see the time left, and see who rolled what.
 
-- Web addresses (http, www, discord.gg, IP:port, e-mail) become clickable and open a box to copy them.
-- Hover an item, spell or quest link to see its tooltip.
-- Alt-click a name to invite, Ctrl-click to copy the full name.
-- A small "C" button in the corner of every chat window copies its text.
+![A roll window for Ravager](https://raw.githubusercontent.com/DecardCainSuite/FreeChat/main/curseforge/page/rolls.webp)
 
-## Mentions and rolls
+### Choose what goes where
 
-- Your name, your other characters' names and your own words are highlighted, with an optional sound and a short message on screen. Every mention is kept in a list.
-- `/roll` results in a small table, best first.
-- **Item rolls** on one line under each item: your choice and number, the winner, and how many of the others chose Need and Greed. Click it to see who rolled what.
+One grid for every kind of message and every window. It also warns you when a message shows nowhere.
 
-## Ready-made chat windows
+![The Channels page](https://raw.githubusercontent.com/DecardCainSuite/FreeChat/main/curseforge/page/channels.webp)
 
-Chat, Combat, Guild, Gains and Whispers: as tabs of one window, or as separate windows placed for your screen size. Free Chat asks once; `/fchat setup` asks again.
+Web links can be clicked to copy them, your name is highlighted when someone says it, and the arrow keys bring back what you typed.
 
-## Channel list
+`/fchat` opens the options. `/fchat setup` makes ready-made windows for you.
 
-- Join a channel (with its password), leave it, see which windows show it.
-- Run the channels you own or moderate from a menu: invite, password, announcements, owner, moderators, kick, ban, unban (names with a space work).
-- Choose which window shows each channel and each kind of message on the **Channels** page: grouped and named as in the game's chat settings (Player messages, Combat, Player vs. Player, Other, Creature messages), one column per window, and a warning for what shows nowhere or twice.
+## What's new
 
-## Less noise
+**0.10.3**
 
-- A tab with unread lines can pulse until you open it.
-- Repeated drunk messages, duel requests and spell links can be shown only once in a while.
-- **Tab contents** (Layout page): choose the kinds of messages each tab shows.
+- If you move or resize the main window in Edit Mode, it stays that way
 
-## Safe with the game
+**0.10.2**
 
-Free Chat never replaces a function of the game's chat and never reads or changes a message the game keeps secret (encounters, challenge modes, PvP matches): those pass through untouched.
+- `/tt` and `/tf` whisper your target or focus by full name
+- Players who share your first name are not mistaken for you any more
 
-## Commands
+**0.10.0**
 
-`/fchat` options · `/fchat copy` · `/fchat mentions` · `/fchat rolls` · `/fchat setup` · `/fchat ledger reset`
+- Loot rolls fit on one line per item. Click it to see who rolled what
 
-Part of the **Free suite** (Free Hub, Free UI, Free Unit Frames, Free Bars, Free Swing, Free Minimap, Free Nameplates, Free Tooltip, Free Bags, Free Data Bars, Free Threat, Free Auras, FreeAuction, Free Guild, Free LFG, FreeRank, FreeBiS, Free QoL, Free Bugs): options open in Free Hub when it is installed.
+---
+
+Found a bug, or something missing? Tell me in the comments or on [GitHub](https://github.com/DecardCainSuite/FreeChat/issues).
+
+Most windows on this page are drawn from the addon's own code, with sample data.
+
+
+## Support my work
+
+I make these addons on my own and they are free. If they are useful to you and you want to help, thank you!
+
+[![Ko-fi](https://raw.githubusercontent.com/DecardCainSuite/FreeHub/main/curseforge/page/kofi.png)](https://ko-fi.com/decardcain)[![PayPal](https://raw.githubusercontent.com/DecardCainSuite/FreeHub/main/curseforge/page/paypal.png)](https://paypal.me/flocautank)
